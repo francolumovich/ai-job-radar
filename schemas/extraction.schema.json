@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JobExtraction",
+  "description": "Fields extracted from one job posting. Scoring is done in code from these fields, never by the model.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "modality": { "type": "string", "enum": ["remote", "hybrid", "onsite", "unknown"] },
+    "remote_eligibility": {
+      "type": "string",
+      "enum": ["argentina", "latam", "global", "other_country", "not_remote", "unknown"]
+    },
+    "location_if_onsite": { "type": ["string", "null"] },
+    "seniority": { "type": "string", "enum": ["junior", "mid", "senior", "lead", "unknown"] },
+    "years_required": { "type": ["integer", "null"], "minimum": 0, "maximum": 30 },
+    "stack": { "type": "array", "items": { "type": "string" }, "maxItems": 25 },
+    "ai_component": { "type": "boolean" },
+    "ai_evidence": { "type": ["string", "null"] },
+    "salary": { "type": ["string", "null"] },
+    "summary_es": { "type": "string" }
+  },
+  "required": [
+    "modality",
+    "remote_eligibility",
+    "location_if_onsite",
+    "seniority",
+    "years_required",
+    "stack",
+    "ai_component",
+    "ai_evidence",
+    "salary",
+    "summary_es"
+  ]
+}

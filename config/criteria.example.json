@@ -1,0 +1,10 @@
+{
+  "_comment": "Copy to criteria.local.json (git-ignored) and set your own values.",
+  "home_city": "Tandil",
+  "accepted_remote_regions": ["argentina", "latam", "global"],
+  "max_years_required": 4,
+  "excluded_seniority": ["senior", "lead"],
+  "supported_stack": ["Java", "Spring Boot", "TypeScript", "Node.js", "NestJS", "PostgreSQL", "React", "Next.js"],
+  "min_monthly_salary_usd": 0,
+  "thresholds": { "apply": 6, "review": 5 }
+}
