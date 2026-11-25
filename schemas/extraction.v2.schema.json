@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JobExtraction v2",
+  "description": "Fields extracted from one job posting. Scoring and consistency checks are done in code from these fields, never by the model. The field order is deliberate: the model writes modality before remote_eligibility.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "modality": {
+      "type": "string",
+      "enum": ["remote", "hybrid", "onsite", "unknown"],
+      "description": "Where the work is done. hybrid = some days at an office. unknown only when the posting gives no hint."
+    },
+    "remote_eligibility": {
+      "type": "string",
+      "enum": ["argentina", "latam", "global", "other_country", "not_remote", "unknown"],
+      "description": "Who can be hired for this role. Must agree with modality: hybrid or onsite -> not_remote; remote -> never not_remote. argentina = Argentina explicitly accepted; latam = Latin America accepted; global = any country (\"anywhere\", \"worldwide\"); other_country = remote but restricted to countries that do not include Argentina (for example \"US only\", \"must reside in Mexico\"); unknown = remote with no location rule stated."
+    },
+    "location_if_onsite": {
+      "type": ["string", "null"],
+      "description": "City or country of the office for hybrid or onsite roles, else null."
+    },
+    "seniority": {
+      "type": "string",
+      "enum": ["junior", "mid", "senior", "lead", "unknown"],
+      "description": "Level stated in the title or requirements. Latin American terms: \"Semi Senior\", \"SSr\", \"Semisenior\" = mid; \"Jr\", \"Trainee\" = junior; \"Sr\" = senior. \"Mid-level\", \"Intermediate\" = mid. \"Staff\", \"Principal\", \"Lead\", \"Head\" = lead. unknown when no level is stated; do not infer it from years."
+    },
+    "years_required": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Minimum years of experience asked for, as an integer. For a range like 3-5 use 3. null if not stated."
+    },
+    "stack": {
+      "type": "array",
+      "items": { "type": "string" },
+      "maxItems": 12,
+      "description": "Up to 12 technologies explicitly named in the posting, most important first. Do not infer."
+    },
+    "ai_component": {
+      "type": "boolean",
+      "description": "true only if the product or the role involves building with LLMs, AI agents, RAG, machine learning or AI automation. Using AI coding tools alone does not count."
+    },
+    "ai_evidence": {
+      "type": ["string", "null"],
+      "description": "Short quote from the posting (max 15 words) supporting ai_component, else null."
+    },
+    "salary": {
+      "type": ["string", "null"],
+      "description": "Salary as written in the posting, else null."
+    },
+    "summary_es": {
+      "type": "string",
+      "description": "One sentence in Spanish, max 20 words: role and product. Do not list requirements."
+    }
+  },
+  "required": [
+    "modality",
+    "remote_eligibility",
+    "location_if_onsite",
+    "seniority",
+    "years_required",
+    "stack",
+    "ai_component",
+    "ai_evidence",
+    "salary",
+    "summary_es"
+  ]
+}

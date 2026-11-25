@@ -6,7 +6,6 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $production = @(
     "StoreJobsSubflow",   # Store jobs
-    "SourceRemotive01",   # Source Remotive
     "SourceWWRrss0001",   # Source We Work Remotely
     "SourceGetOnBoard",   # Source Get on Board
     "SourceATScompany",   # Source ATS companies

@@ -37,61 +37,6 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "SourceRemotive01",
-          "mode": "id"
-        },
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        300,
-        0
-      ],
-      "id": "d5024a6a-5f68-4d1f-8a22-4a5a6c7d792b",
-      "name": "Run Remotive",
-      "onError": "continueErrorOutput"
-    },
-    {
-      "parameters": {
-        "jsCode": "// The whole source sub-workflow failed: record it as an error run and keep going.\nreturn [{ json: { source: 'remotive', run_started_at: new Date().toISOString(), jobs: [], error: 'Source sub-workflow failed: ' + String($json.error?.message || JSON.stringify($json)).slice(0, 500) } }];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        560,
-        100
-      ],
-      "id": "c16c3417-26be-4e74-ab2d-0e998cbd4d8b",
-      "name": "Failure package Remotive"
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "StoreJobsSubflow",
-          "mode": "id"
-        },
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        820,
-        0
-      ],
-      "id": "8f83c2f1-f329-455b-917b-4e6794e9aa24",
-      "name": "Store Remotive",
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
           "value": "SourceWWRrss0001",
           "mode": "id"
         },
@@ -259,11 +204,6 @@
       "main": [
         [
           {
-            "node": "Run Remotive",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Run We Work Remotely",
             "type": "main",
             "index": 0
@@ -285,11 +225,6 @@
       "main": [
         [
           {
-            "node": "Run Remotive",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Run We Work Remotely",
             "type": "main",
             "index": 0
@@ -301,35 +236,6 @@
           },
           {
             "node": "Run ATS companies",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Run Remotive": {
-      "main": [
-        [
-          {
-            "node": "Store Remotive",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Failure package Remotive",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Failure package Remotive": {
-      "main": [
-        [
-          {
-            "node": "Store Remotive",
             "type": "main",
             "index": 0
           }

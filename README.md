@@ -1,6 +1,6 @@
 # ai-job-radar
 
-> Work in progress. Stages 0–2 are done: the environment, and daily ingestion from Remotive, We Work Remotely, Get on Board and 10 company boards (Greenhouse, Lever, Ashby) into PostgreSQL. Next: stage 3, extraction with the local model.
+> Work in progress. Stages 0–2 are done: the environment, and daily ingestion from We Work Remotely, Get on Board and 10 company boards (Greenhouse, Lever, Ashby) into PostgreSQL. Next: stage 3, extraction with the local model.
 
 A daily job-search pipeline: it reads job postings from public APIs and RSS feeds, uses a **locally hosted LLM (Ollama)** to extract structured fields, scores them with **plain rules in code**, and delivers the matches to a spreadsheet and a daily email. Every model is measured against a hand-labeled evaluation set.
 

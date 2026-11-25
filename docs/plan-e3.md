@@ -1,0 +1,79 @@
+# Etapa 3 — Extracción y puntaje
+
+Plan → desarrollo → pruebas → cierre con evidencia.
+
+## Objetivo
+
+Extraer los campos de cada aviso con el modelo (prompt v2, esquema validado, reintento si el JSON no es válido) y calcular el puntaje con reglas en código.
+
+**Criterio de cierre (de la especificación):** 20 avisos procesados, con JSON válido y puntajes que coinciden con la rúbrica.
+
+## Paso 1 — Medición de rendimiento (antes de diseñar)
+
+Antes de decidir filtros previos y recortes, medir cuánto tarda realmente `qwen3:4b` con avisos reales.
+
+- **Muestra:** 100 avisos de la base, repartidos entre las 6 fuentes de ese momento (Remotive incluida), con semilla fija para poder repetirla. Los ids van en `evals/benchmark-sample.json`; el texto de los avisos no se commitea.
+- **Por aviso:** tiempo total, tokens de entrada y de salida (los informa Ollama), si el JSON fue válido según el esquema, y si la entrada superó el contexto.
+- **Variantes:**
+  - descripción completa con `num_ctx` 8192;
+  - descripción recortada a 4.000 caracteres, solo para los avisos más largos que eso, para medir el ahorro de tiempo.
+- **Contexto:** Ollama usa 4.096 tokens por defecto y corta en silencio lo que sobra. La medición registra cuántos avisos lo superarían.
+- **Resultados:**
+  - el detalle con las extracciones va en `data/benchmark/`, que Git ignora;
+  - el resumen, sin texto de avisos, va en `evals/runs/`.
+
+El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide comparando corridas de días distintos), define si hace falta un filtro previo y qué tan agresivo debe ser el recorte.
+
+### Resultado (25/11/2026) — [resumen completo](../evals/runs/2026-11-25-benchmark-qwen3-4b.md)
+
+- `qwen3:4b`: **9,4 s por aviso** de media (p90 12,8 s), **100/100 JSON válidos**, ~1.760 tokens de entrada y ~220 de salida.
+- El acumulado de 1.324 avisos lleva **~3,5 h una sola vez**, una corrida de noche alcanza.
+- **La mitad del tiempo es generación:** lee el prompt a ~416 tokens/s y genera a ~48 tokens/s. Cada token de salida cuesta ~9 veces más que uno de entrada.
+- **El recorte casi no ahorra:** ~1,2 s por aviso largo. La primera medición daba 6,4 s, pero estaba inflada porque Ollama reutilizaba el prompt ya procesado. Script corregido.
+- **Contexto:** con 8.192 tokens no se corta ningún aviso de la base. El más largo ronda los 4.600 tokens, y 18 superarían el contexto por defecto de 4.096.
+- **Calidad (a medir en E5):**
+  - 12 de 100 extracciones tienen modalidad y elegibilidad contradictorias;
+  - `seniority: unknown` aparece en 39 de 100.
+
+### Decisiones que salen de la medición (propuestas)
+
+1. **`num_ctx` 8192 fijo y sin recorte por ahora:** ahorra poco y puede perder información (los cambios de campos con y sin recorte los juzga E5).
+2. **Achicar la salida, que es lo que más pesa:**
+   - un `summary_es` corto, o generarlo solo para los avisos "para postular";
+   - un tope de ítems en `stack`.
+3. **Reglas de consistencia en código** después de la extracción: si la modalidad es híbrida o presencial, la elegibilidad es `not_remote`; si la modalidad es remota y la elegibilidad dice `not_remote`, el campo queda marcado como dudoso. Además, el prompt v2 explica la relación entre los dos campos.
+4. **El filtro previo** deja de ser necesario por tiempo, pero sigue sirviendo para no gastar en avisos que no son de desarrollo.
+
+## Paso 1b — Registro original y set etiquetado (25/11/2026)
+
+- **Migración 002 y Remotive afuera** ([ADR 0006](decisions/0006-registro-original-y-sin-remotive.md)):
+  - cada aviso guarda el registro de la fuente en `raw_payload` y un `content_hash` que detecta ediciones;
+  - Remotive se quitó del orquestador y de la base.
+- **Verificación:**
+  - primera corrida: 12 fuentes sin error, 5 avisos nuevos y 5 editados; la base queda con 1.314;
+  - segunda corrida: 0 nuevos y **0 editados**, así que el hash no da falsos cambios;
+  - 1.304 avisos tienen `raw_payload`. Los otros 10 ya no aparecen en la fuente y conservan los datos de la corrida anterior.
+- **Set de evaluación v1** (`evals/eval-set.v1.json`):
+  - 100 avisos, 20 por familia de fuente, con el mismo orden por hash del benchmark;
+  - 84 coinciden con la muestra del benchmark.
+- **Etiquetas:** primera pasada de `claude-opus-5-5`, hecha leyendo el aviso y los campos estructurados, sin usar el prompt ni las salidas del modelo.
+  - Las reglas están en `evals/guia-etiquetado.md` y las etiquetas en `evals/labels/`.
+  - 46 de las 100 tienen confianza baja. **Pendiente:** la revisión de Franco.
+- **Primera medición contra las etiquetas** ([resumen](../evals/runs/2026-11-25-eval-labels-v1-v2.md)):
+  - modalidad 96–98 %;
+  - elegibilidad ~40 %, con 34–37 de 84 avisos marcados como abiertos a Argentina sin serlo;
+  - seniority ~55 %;
+  - años 83–90 %;
+  - IA 71 %.
+  - **Conclusión:** la elegibilidad tiene que calcularse en código desde los campos estructurados, y medirse contra las mismas etiquetas.
+- **Herramientas nuevas:**
+  - `scripts/eval-view.mjs` arma la vista de lectura, que va a `data/eval/` (ignorado por Git);
+  - `scripts/eval-score.mjs` puntúa cualquier corrida contra las etiquetas;
+  - `benchmark.mjs --sample evals/eval-set.v1.json` corre el benchmark sobre el set.
+
+## Pasos siguientes (se detallan después de la medición)
+
+2. Prompt v2: glosario de seniority, defensa contra inyección y el esquema con un `description` por campo, cargado desde los archivos (hallazgos de E0).
+3. Proveedor configurable (ADR 0005): Ollama por defecto.
+4. Tabla `extractions` y workflow de extracción de los avisos nuevos.
+5. Reglas de puntaje en código, con pruebas propias.

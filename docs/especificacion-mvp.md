@@ -14,9 +14,9 @@ Como proyecto de portfolio debe mostrar: orquestación con n8n, un modelo hostea
 
 | Tema | Decisión |
 |---|---|
-| Fuentes | Remotive (API), We Work Remotely (RSS), Get on Board (API) y una lista curada de 20–30 empresas leídas por las APIs públicas de Greenhouse, Lever y Ashby |
+| Fuentes | We Work Remotely (RSS), Get on Board (API) y una lista curada de 20–30 empresas leídas por las APIs públicas de Greenhouse, Lever y Ashby |
 | Entrega | Planilla de seguimiento existente y resumen diario por mail a la casilla profesional |
-| Modelo | **Ollama local primero.** Los modelos de API (Claude Haiku 5.5 y Claude Opus 5.5) quedan como referencia opcional en las evaluaciones |
+| Modelo | **Ollama local primero, con costo cero.** El proveedor se elige por configuración: Claude Haiku 5.5 en primer lugar, o Gemini Flash. Se comparan calidad, tiempo y precio en E5 (ADR 0005) |
 | Dónde corre | En la máquina de Franco: n8n y PostgreSQL en Docker Compose, y Ollama nativo en Windows. Un VPS chico en la v2 |
 | n8n o código | MVP todo en n8n. En la v2, el clasificador y las evaluaciones pasan a un servicio en Python |
 | Evaluación | 100 avisos etiquetados a mano, con métricas por campo y por decisión |
@@ -38,11 +38,10 @@ Máquina de desarrollo: Ryzen 7 5700X (8 núcleos), 32 GB de RAM y una GTX 1660 
 
 ```mermaid
 flowchart LR
-  S[Programación<br/>días hábiles] --> F1[Remotive API]
-  S --> F2[WWR RSS]
+  S[Programación<br/>días hábiles] --> F2[WWR RSS]
   S --> F3[Get on Board API]
   S --> F4[Greenhouse / Lever / Ashby<br/>lista de empresas]
-  F1 & F2 & F3 & F4 --> N[Normalizar]
+  F2 & F3 & F4 --> N[Normalizar]
   N --> D{¿Ya visto?<br/>PostgreSQL}
   D -- nuevo --> L[Extraer datos<br/>Ollama + JSON schema]
   L --> R[Puntuar con reglas<br/>código, no LLM]
