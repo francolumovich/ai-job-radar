@@ -1,6 +1,6 @@
 # ai-job-radar
 
-> Work in progress. Stage 0 (environment) is done; next is stage 1, the first job source.
+> Work in progress. Stages 0 (environment) and 1 (first source, Remotive) are done; next is stage 2, the remaining sources.
 
 A daily job-search pipeline: it reads job postings from public APIs and RSS feeds, uses a **locally hosted LLM (Ollama)** to extract structured fields, scores them with **plain rules in code**, and delivers the matches to a spreadsheet and a daily email. Every model is measured against a hand-labeled evaluation set.
 
@@ -18,7 +18,7 @@ n8n · Ollama · PostgreSQL · Docker Compose · JSON Schema
 
 1. Install [Ollama](https://ollama.com) and pull the models set in `.env` (`ollama pull qwen3:4b`).
 2. `cp .env.example .env` and fill in the passwords and the n8n encryption key.
-3. `docker compose up -d` and open <http://localhost:5678>.
+3. `docker compose up -d`, apply the database migrations with `./scripts/db-migrate.ps1`, and open <http://localhost:5678>.
    Without a native Ollama: `docker compose --profile ollama up -d` and set `OLLAMA_BASE_URL=http://ollama:11434`.
 4. Smoke test (PowerShell 7): `./scripts/smoke-test.ps1 -Model qwen3:4b`.
 

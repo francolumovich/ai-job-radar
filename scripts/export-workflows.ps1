@@ -2,6 +2,7 @@
 # run this after editing in the n8n UI, review the diff, then commit.
 # Volatile fields (timestamps, version counters) and sharing data (project and user info) are removed
 # so diffs only show real changes and no personal data reaches the repo.
+# Pinned data is always emptied: it holds copies of real job postings, which must not be published.
 # Usage (PowerShell 7+, stack running): ./scripts/export-workflows.ps1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -31,6 +32,7 @@ try {
     foreach ($file in $exported) {
         $wf = Get-Content -Raw $file.FullName | ConvertFrom-Json -AsHashtable
         foreach ($key in $volatile) { $wf.Remove($key) }
+        $wf["pinData"] = @{}
         $slug = ConvertTo-Slug $wf.name
         if ($seen.ContainsKey($slug)) { throw "Two workflows map to the same file name '$slug.json'. Rename one in n8n." }
         $seen[$slug] = $true
