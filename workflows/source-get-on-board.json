@@ -1,0 +1,130 @@
+{
+  "id": "SourceGetOnBoard",
+  "name": "Source Get on Board",
+  "description": "Source sub-workflow. Get on Board public API, programming category, 3 pages of 100. Returns one package.",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -100
+      ],
+      "id": "7db584ce-261a-4259-bc61-05178e7e96c8",
+      "name": "Manual trigger"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        100
+      ],
+      "id": "d4a7023a-abfa-4b1a-bdc3-4ce68c6a6251",
+      "name": "When called by Ingest all sources"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Programming category, newest first. 3 pages of 100 cover about a month of postings.\nreturn [1, 2, 3].map((page) => ({ json: { page } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "fe4b67ef-8be6-404b-8eaa-f6f5060fc79e",
+      "name": "Pages"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.getonbrd.com/api/v0/categories/programming/jobs?per_page=100&page={{ $json.page }}&expand=%5B%22company%22%5D",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        480,
+        0
+      ],
+      "id": "db84b074-cc7a-473f-a089-eefa25349e94",
+      "name": "Get on Board API",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const decode = (s) => String(s || '')\n  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"')\n  .replace(/&#39;|&apos;/g, \"'\").replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(Number(n)))\n  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/&amp;/g, '&');\n\nconst htmlToText = (html) => decode(String(html || '')\n  .replace(/<(script|style)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<br\\s*\\/?>/gi, '\\n')\n  .replace(/<\\/(p|div|li|h[1-6]|ul|ol|tr)>/gi, '\\n')\n  .replace(/<li[^>]*>/gi, '- ')\n  .replace(/<[^>]+>/g, ' '))\n  .replace(/[ \\t]+/g, ' ')\n  .replace(/\\s*\\n\\s*/g, '\\n')\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .trim();\n\nconst normalizeUrl = (u) => {\n  try {\n    const x = new URL(u);\n    return `${x.protocol}//${x.host.toLowerCase()}${x.pathname.replace(/\\/+$/, '')}`;\n  } catch {\n    return String(u || '').trim().toLowerCase();\n  }\n};\n\nconst errorText = (e) => String(e?.message || e?.description || JSON.stringify(e) || 'unknown error').slice(0, 500);\n\nconst startedAt = new Date().toISOString();\nconst jobs = [];\nconst errors = [];\n\nfor (const item of $input.all()) {\n  if (item.json.error) { errors.push(errorText(item.json.error)); continue; }\n  for (const j of item.json.data || []) {\n    const a = j.attributes || {};\n    const url = j.links?.public_url || `https://www.getonbrd.com/jobs/${j.id}`;\n    const salary = a.min_salary || a.max_salary ? `USD ${a.min_salary ?? '?'}-${a.max_salary ?? '?'} per month` : null;\n    jobs.push({\n      source_job_id: String(j.id),\n      company: a.company?.data?.attributes?.name || null,\n      title: a.title,\n      url,\n      url_normalized: normalizeUrl(url),\n      published_at: a.published_at ? new Date(a.published_at * 1000).toISOString() : null,\n      location_raw: `remote_modality: ${a.remote_modality ?? 'unknown'}; countries: ${(a.countries || []).join(', ') || 'unknown'}`,\n      job_type: null,\n      salary_raw: salary,\n      tags: [],\n      description: [a.description, a.projects, a.functions, a.desirable, a.benefits]\n        .map(htmlToText).filter(Boolean).join('\\n\\n'),\n    });\n  }\n}\n\nreturn [{ json: { source: 'getonboard', run_started_at: startedAt, jobs, error: errors.length ? errors.join(' | ') : null } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "8ac6705e-91fe-4ebf-958d-9e436b4c74ba",
+      "name": "Normalize and pack"
+    }
+  ],
+  "connections": {
+    "Manual trigger": {
+      "main": [
+        [
+          {
+            "node": "Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When called by Ingest all sources": {
+      "main": [
+        [
+          {
+            "node": "Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pages": {
+      "main": [
+        [
+          {
+            "node": "Get on Board API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get on Board API": {
+      "main": [
+        [
+          {
+            "node": "Normalize and pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "tags": []
+}

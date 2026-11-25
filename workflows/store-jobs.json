@@ -1,0 +1,66 @@
+{
+  "id": "StoreJobsSubflow",
+  "name": "Store jobs",
+  "description": "Sub-workflow. Receives source packages {source, run_started_at, jobs, error} and saves each one with a single SQL statement: upserts the jobs without duplicates and records the run in ingest_runs.",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3583f6b9-859e-4123-83f3-7b84289af7b3",
+      "name": "When called by a source"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n  SELECT DISTINCT ON (source_job_id) *\n  FROM jsonb_to_recordset($2::jsonb) AS x(\n    source_job_id text, company text, title text, url text, url_normalized text, published_at timestamptz,\n    location_raw text, job_type text, salary_raw text, tags text[], description text)\n  WHERE source_job_id IS NOT NULL AND title IS NOT NULL AND url IS NOT NULL\n  ORDER BY source_job_id\n), up AS (\n  INSERT INTO jobs (source, source_job_id, company, title, url, url_normalized, published_at,\n                    location_raw, job_type, salary_raw, tags, description)\n  SELECT $1, source_job_id, company, title, url, coalesce(url_normalized, url), published_at,\n         location_raw, job_type, salary_raw, coalesce(tags, '{}'), description\n  FROM input\n  ON CONFLICT (source, source_job_id) DO UPDATE SET last_seen_at = now()\n  RETURNING (xmax = 0) AS inserted\n)\nINSERT INTO ingest_runs (source, started_at, finished_at, fetched, inserted, already_seen, status, error)\nSELECT $1, $3::timestamptz, now(), (SELECT count(*) FROM input),\n       count(*) FILTER (WHERE inserted), count(*) FILTER (WHERE NOT inserted),\n       CASE WHEN nullif($4, '') IS NULL THEN 'success' ELSE 'error' END, nullif($4, '')\nFROM up\nRETURNING id, source, fetched, inserted, already_seen, status, error;",
+        "options": {
+          "queryReplacement": "={{ [$json.source, JSON.stringify($json.jobs || []), $json.run_started_at || $now.toISO(), $json.error || ''] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "id": "e41a3077-2ad9-4019-8d6c-c105137f56c6",
+      "name": "Save package",
+      "credentials": {
+        "postgres": {
+          "id": "JobRadarPgLocal1",
+          "name": "jobradar-db (local)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When called by a source": {
+      "main": [
+        [
+          {
+            "node": "Save package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "Company job boards read through public ATS APIs. ats: greenhouse | lever | ashby. token: the board name in the ATS URL. Reviewed 2026-11-25 (see docs/plan-e2.md).",
+  "companies": [
+    { "name": "Sezzle", "ats": "greenhouse", "token": "sezzle" },
+    { "name": "GitLab", "ats": "greenhouse", "token": "gitlab" },
+    { "name": "Santex", "ats": "greenhouse", "token": "santex" },
+    { "name": "Wizeline", "ats": "greenhouse", "token": "wizeline" },
+    { "name": "Ryz Labs", "ats": "lever", "token": "RyzLabs" },
+    { "name": "Despegar", "ats": "lever", "token": "despegar" },
+    { "name": "Xepelin", "ats": "lever", "token": "xepelin" },
+    { "name": "Canals", "ats": "ashby", "token": "canals" },
+    { "name": "LatamCent", "ats": "ashby", "token": "latamcent" },
+    { "name": "Kraken", "ats": "ashby", "token": "kraken.com" }
+  ]
+}

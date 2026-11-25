@@ -31,6 +31,7 @@ try {
     $seen = @{}
     foreach ($file in $exported) {
         $wf = Get-Content -Raw $file.FullName | ConvertFrom-Json -AsHashtable
+        if ($wf.isArchived) { Write-Host "Skipped archived '$($wf.name)'"; continue }
         foreach ($key in $volatile) { $wf.Remove($key) }
         $wf["pinData"] = @{}
         $slug = ConvertTo-Slug $wf.name

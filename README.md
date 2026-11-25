@@ -1,11 +1,12 @@
 # ai-job-radar
 
-> Work in progress. Stages 0 (environment) and 1 (first source, Remotive) are done; next is stage 2, the remaining sources.
+> Work in progress. Stages 0–2 are done: the environment, and daily ingestion from Remotive, We Work Remotely, Get on Board and 10 company boards (Greenhouse, Lever, Ashby) into PostgreSQL. Next: stage 3, extraction with the local model.
 
 A daily job-search pipeline: it reads job postings from public APIs and RSS feeds, uses a **locally hosted LLM (Ollama)** to extract structured fields, scores them with **plain rules in code**, and delivers the matches to a spreadsheet and a daily email. Every model is measured against a hand-labeled evaluation set.
 
 ## Why it is built this way
 
+- **One package per source** ([ADR 0004](docs/decisions/0004-fuentes-como-subworkflows.md)): a failing source is recorded and does not stop the others.
 - **The LLM extracts, the code decides** ([ADR 0001](docs/decisions/0001-llm-extrae-codigo-decide.md)): scores are explainable and testable without a model.
 - **Local first** ([ADR 0002](docs/decisions/0002-ollama-nativo-en-windows.md)): if a small local model performs well on the evals, larger models can be compared on cost and quality with the same data.
 - **Job postings are untrusted text:** the model has no tools, returns only the schema, and the eval set includes prompt-injection cases.
@@ -28,6 +29,8 @@ The repo is the source of truth ([ADR 0003](docs/decisions/0003-repo-fuente-de-v
 
 - After editing in the n8n UI: `./scripts/export-workflows.ps1`, review the diff, commit.
 - After changing `workflows/*.json`: `./scripts/import-workflows.ps1`, then check the workflow in the UI.
+- Production workflows (the orchestrator and its sub-workflows) must be published: `./scripts/publish-workflows.ps1`.
+- Run all sources locally: `Invoke-WebRequest -Method Post http://127.0.0.1:5678/webhook/ingest-all` and check `ingest_runs`.
 
 ## Docs
 

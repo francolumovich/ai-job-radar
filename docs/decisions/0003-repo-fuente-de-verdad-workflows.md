@@ -12,6 +12,8 @@ n8n guarda los workflows en su propia base de datos. Los workflows se editan a v
 - `workflows/<nombre>.json` es la versión que vale.
 - Después de editar en la interfaz: `./scripts/export-workflows.ps1`, revisar el diff y commitear.
 - Después de un cambio en los JSON: `./scripts/import-workflows.ps1` y revisar en la interfaz. Un workflow con el mismo `id` se actualiza.
+- Si cambió algún workflow que corre publicado (el orquestador o sus subworkflows): `./scripts/publish-workflows.ps1`, que los publica y reinicia n8n. En n8n 2.x un workflow publicado solo llama subworkflows publicados (ver ADR 0004).
+- El export omite los workflows archivados.
 - Edita uno a la vez: antes de editar en la interfaz se importa lo último, y antes de que el agente edite se exporta lo de la interfaz.
 - El export quita los campos volátiles (`createdAt`, `updatedAt`, `versionId`, `activeVersionId`, `versionCounter`, `triggerCount`, `versionMetadata`) y los datos de usuario y proyecto (`shared`). También vacía `pinData`: los datos fijados son copias de avisos reales, y las condiciones de fuentes como Remotive no permiten republicarlos. El archivo se nombra según el nombre del workflow.
 

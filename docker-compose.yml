@@ -45,6 +45,8 @@ services:
       OLLAMA_MODEL_SMALL: ${OLLAMA_MODEL_SMALL}
       OLLAMA_MODEL_LARGE: ${OLLAMA_MODEL_LARGE}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # Folders the "Read/Write Files from Disk" node may read (config lists, prompts, schemas).
+      N8N_RESTRICT_FILE_ACCESS_TO: /config;/prompts;/schemas
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -52,6 +54,7 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
       - ./workflows:/workflows
+      - ./config:/config:ro
       - ./schemas:/schemas:ro
       - ./prompts:/prompts:ro
       - ./samples:/samples:ro

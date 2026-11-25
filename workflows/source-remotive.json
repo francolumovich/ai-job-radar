@@ -1,0 +1,106 @@
+{
+  "id": "SourceRemotive01",
+  "name": "Source Remotive",
+  "description": "Source sub-workflow. Remotive public API (max ~4 requests a day; link back and credit Remotive). Returns one package.",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -100
+      ],
+      "id": "f9f1d5b6-edaf-42b1-9577-c8025895cc3c",
+      "name": "Manual trigger"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        100
+      ],
+      "id": "059c0fec-aa50-4ed6-98b2-1cc8138517b3",
+      "name": "When called by Ingest all sources"
+    },
+    {
+      "parameters": {
+        "url": "https://remotive.com/api/remote-jobs?category=software-development",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "id": "43ff2784-a06a-433f-8c89-95f1b474bc26",
+      "name": "Remotive API",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const decode = (s) => String(s || '')\n  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"')\n  .replace(/&#39;|&apos;/g, \"'\").replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(Number(n)))\n  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/&amp;/g, '&');\n\nconst htmlToText = (html) => decode(String(html || '')\n  .replace(/<(script|style)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<br\\s*\\/?>/gi, '\\n')\n  .replace(/<\\/(p|div|li|h[1-6]|ul|ol|tr)>/gi, '\\n')\n  .replace(/<li[^>]*>/gi, '- ')\n  .replace(/<[^>]+>/g, ' '))\n  .replace(/[ \\t]+/g, ' ')\n  .replace(/\\s*\\n\\s*/g, '\\n')\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .trim();\n\nconst normalizeUrl = (u) => {\n  try {\n    const x = new URL(u);\n    return `${x.protocol}//${x.host.toLowerCase()}${x.pathname.replace(/\\/+$/, '')}`;\n  } catch {\n    return String(u || '').trim().toLowerCase();\n  }\n};\n\nconst errorText = (e) => String(e?.message || e?.description || JSON.stringify(e) || 'unknown error').slice(0, 500);\n\n// Remotive omits the time zone in publication_date; it is read as UTC (assumption, see plan-e1.md).\nconst startedAt = new Date().toISOString();\nconst res = $input.first().json;\nconst pack = (jobs, error = null) => [{ json: { source: 'remotive', run_started_at: startedAt, jobs, error } }];\nif (res.error) return pack([], errorText(res.error));\nif (!Array.isArray(res.jobs)) return pack([], 'The Remotive response has no \"jobs\" array');\n\nreturn pack(res.jobs.map((j) => ({\n  source_job_id: String(j.id),\n  company: j.company_name || null,\n  title: j.title,\n  url: j.url,\n  url_normalized: normalizeUrl(j.url),\n  published_at: j.publication_date ? new Date(`${j.publication_date}Z`).toISOString() : null,\n  location_raw: j.candidate_required_location || null,\n  job_type: j.job_type || null,\n  salary_raw: j.salary || null,\n  tags: Array.isArray(j.tags) ? j.tags : [],\n  description: htmlToText(j.description),\n})));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "55c4e6ad-25ad-493d-86bb-11218fc8ba5a",
+      "name": "Normalize and pack"
+    }
+  ],
+  "connections": {
+    "Manual trigger": {
+      "main": [
+        [
+          {
+            "node": "Remotive API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When called by Ingest all sources": {
+      "main": [
+        [
+          {
+            "node": "Remotive API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remotive API": {
+      "main": [
+        [
+          {
+            "node": "Normalize and pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "tags": []
+}
