@@ -11,9 +11,12 @@ Las etiquetas son el **dato de referencia** contra el que se mide cada combinaci
 | `modality` | `remote`, `hybrid`, `onsite`, `unknown` | Dónde se trabaja. Si el aviso dice remoto pero pide ir a una oficina algunos días, es `hybrid`. "Remoto dentro de un país" sigue siendo `remote`. |
 | `remote_eligibility` | `global`, `latam`, `argentina`, `other_country`, `not_remote`, `unknown` | A quién se puede contratar. Ver la precedencia más abajo. |
 | `eligible_from_argentina` | `true`, `false`, `null` | Si una persona que vive en Argentina puede postularse para trabajar **en forma remota** desde Argentina. Es la pregunta que de verdad importa para el puntaje. Híbrido o presencial = `false`, aunque la oficina esté en Argentina (eso se juzga por la ciudad). `null` si es remoto y el aviso no da elementos. |
+| `office_countries`, `office_cities` | códigos ISO de país y ciudades, o `null` | Solo para híbrido o presencial: dónde queda la oficina a la que hay que ir. Lista vacía de ciudades si el aviso nombra solo el país. Remoto = `null`. |
+| `office_in_argentina` | `true`, `false`, `null` | Sale de `office_countries`. Separa un híbrido en Argentina (que se juzga por la ciudad) de uno en otro país. |
 | `seniority` | `junior`, `mid`, `senior`, `lead`, `unknown` | El nivel que el aviso **declara** en el título o en los requisitos. Semi Senior/SSr/Intermediate/Mid = `mid`; Staff/Principal/Lead/Head/Manager de un equipo = `lead`. No se infiere de los años. Si el título y el texto difieren, manda el título. |
 | `years_required` | entero o `null` | Mínimo de años pedidos en el requisito principal. Para un rango, el mínimo. "5+ años, o 3 con maestría" → 5. |
 | `ai_component` | `true`, `false` | `true` si (a) las tareas del puesto incluyen construir, diseñar u operar funciones con LLM, agentes, RAG, machine learning o automatización con IA, o (b) el producto central de la empresa es un producto de IA (es lo que vende). No cuentan: el texto institucional que llama "AI-powered" a una plataforma cuyo centro es otra cosa, ni usar herramientas de IA (para programar, prospectar o redactar). |
+| `ai_tools_required`, `ai_tools_scope` | `true`/`false`; `role`, `company` o `null` | Si el aviso pide o espera que la persona use herramientas de IA en su trabajo (Claude, ChatGPT, Copilot, agentes de código, "AI fluency"), como requisito, deseable o expectativa declarada. `role` si lo pide el texto del puesto; `company` si solo lo dice un texto institucional para todo el personal. Construir funciones de IA es `ai_component`, no este campo. |
 | `is_dev_role` | `true`, `false` | Puesto de desarrollo de software (backend, frontend, full stack, móvil, datos/ML como ingeniería, DevOps/SRE). Ventas, soporte, diseño, producto, QA manual, reclutamiento o gestión no técnica = `false`. Sirve para medir el filtro previo. |
 | `confidence` | `high`, `low` | `low` cuando el aviso es ambiguo y otra persona podría etiquetarlo distinto. |
 | `notes` | texto breve | Por qué, en los casos dudosos. |
@@ -32,4 +35,8 @@ Los campos estructurados de la fuente valen como dato del aviso. Por ejemplo, en
 ## Quién etiqueta
 
 - **v1, `claude-opus-5-5`, 25/11/2026:** primera pasada completa sobre los 100 avisos.
-- **Revisión de Franco:** pendiente. Revisa al menos los avisos con `confidence: low` y una muestra al azar de los demás. Donde no esté de acuerdo, corrige la etiqueta y anota el motivo. Las diferencias miden qué tan confiable es la primera pasada.
+- **Revisión de Franco, 26/11/2026** (`labels/eval-set.v1.review-franco.json`): 56 avisos revisados, los 46 de confianza baja y 10 de alta.
+  - Corrigió 3 campos de 336, todos en avisos de confianza baja. Fueron una elegibilidad que el texto restringía a Chile y dos `ai_component` en `true` sin base en el aviso.
+  - Una corrección más no se aplicó: marcar `ai_component` cuando el aviso pide usar herramientas de IA generativa. El 27/11 Franco decidió registrarlo en un campo aparte, `ai_tools_required`, que `claude-opus-5-5` etiquetó en los 100 avisos: 46 lo piden (37 en el puesto, 9 solo en el texto institucional), y entre los 38 de desarrollo lo piden 17.
+  - Pidió distinguir los híbridos en Argentina de los de otros países. De ahí salen los campos de oficina, que completó `claude-opus-5-5` para los 32 avisos no remotos.
+- **Referencia:** `labels/eval-set.v1.reference.jsonl`, generada con `node scripts/eval-merge-labels.mjs` a partir de la primera pasada, las oficinas y la revisión. Es la que usa `eval-score.mjs` por defecto.
