@@ -1,6 +1,6 @@
 // Scores the structured-field eligibility rules (lib/eligibility.mjs) against the reference labels, alone and
 // combined with a model run for the postings the rules leave undecided.
-// Usage (stack running): node scripts/eval-rules.mjs [--run data/benchmark/<file>.jsonl ...] [--out evals/runs/<name>.md]
+// Usage (stack running): node scripts/eval-rules.mjs [--labels evals/labels/eval-set.v1.reference.jsonl] [--run data/benchmark/<file>.jsonl ...] [--out evals/runs/<name>.md]
 // The output lists posting keys and counts only, no posting text.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,7 +15,15 @@ const outIdx = argv.indexOf('--out');
 const out = outIdx >= 0 ? argv[outIdx + 1] : null;
 
 const readJsonl = (p) => fs.readFileSync(p, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
-const ref = readJsonl(path.join(root, 'evals/labels/eval-set.v1.reference.jsonl'));
+const labelsIdx = argv.indexOf('--labels');
+const labelsPath = path.resolve(root, labelsIdx >= 0 ? argv[labelsIdx + 1] : 'evals/labels/eval-set.v1.reference.jsonl');
+const eligibleFromArgentinaLabel = (re) => (['argentina', 'latam', 'global'].includes(re) ? true : re === 'unknown' ? null : false);
+// Derived fields are filled in when a label file only has the base ones (first-pass files).
+const ref = readJsonl(labelsPath).map((l) => ({
+  ...l,
+  eligible_from_argentina: l.eligible_from_argentina ?? eligibleFromArgentinaLabel(l.remote_eligibility),
+  office_in_argentina: l.office_in_argentina ?? (l.office_countries ? l.office_countries.includes('AR') : null),
+}));
 const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)
   .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
 const keys = ref.map((l) => `'${l.key.replace(/'/g, "''")}'`).join(',');
@@ -39,7 +47,7 @@ const lines = [];
 const say = (s = '') => lines.push(s);
 say(`# Elegibilidad por reglas — ${new Date().toISOString().slice(0, 10)}`);
 say();
-say('Reglas de `lib/eligibility.mjs` sobre los campos estructurados de `raw_payload`, contra `evals/labels/eval-set.v1.reference.jsonl` (100 avisos).');
+say(`Reglas de \`lib/eligibility.mjs\` sobre los campos estructurados de \`raw_payload\`, contra \`${path.relative(root, labelsPath).split(path.sep).join('/')}\` (${ref.length} avisos).`);
 say();
 say('## Solo reglas');
 say();

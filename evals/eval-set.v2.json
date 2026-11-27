@@ -1,0 +1,206 @@
+{
+  "created": "2026-11-27T16:04:57.092Z",
+  "rule": "first 10 per source family by md5(source/source_job_id/holdout-v2), postings with raw_payload only, excluding evals/eval-set.v1.json",
+  "jobs": [
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "b4137bcd-3a22-42aa-b22b-456f1ed9be93"
+    },
+    {
+      "source": "ashby:canals",
+      "source_job_id": "ff6f8fc2-412d-4240-b3e2-591e1f5e5011"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "7a6e5274-d82d-40ac-b396-592318f68d76"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "c6948e7c-1cc2-4c3d-be7f-84cb833e6536"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "21b158e1-b96a-4ec9-b597-d7fa9c344267"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "d950811c-c4cd-479e-a60e-d64b2aed96e4"
+    },
+    {
+      "source": "ashby:latamcent",
+      "source_job_id": "71421c4e-d48f-4ff5-94ef-2aedb0d05e12"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "a647a9bc-d730-4042-a874-d2be586b5984"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "b5a4e035-2b39-458e-ba88-bf5eaef4399e"
+    },
+    {
+      "source": "ashby:canals",
+      "source_job_id": "2d17b027-3f56-40b5-9faf-a464a350c4f9"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-go-y-node-js-itsmart-santiago"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "dev-ops-cumplo-santiago"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-a-fullstack-semi-senior-hf-solutions-santiago-5a5d"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-fullstack-react-spring-boot-oracle-db-sonda-santiago"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "senior-full-stack-engineer-ldd-santiago"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "senior-product-engineer-chipax-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-sap-abap-senior-factor-it-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "full-stack-engineer-semi-senior-prontopaga-santiago"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "automation-engineer-hibrido-3x2-las-condes-prontopaga-santiago"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "jefe-a-de-proyectos-ti-bomberos-de-chile-santiago"
+    },
+    {
+      "source": "greenhouse:gitlab",
+      "source_job_id": "8926653002"
+    },
+    {
+      "source": "greenhouse:gitlab",
+      "source_job_id": "8532272002"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "8060796003"
+    },
+    {
+      "source": "greenhouse:gitlab",
+      "source_job_id": "8928325002"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "7849512003"
+    },
+    {
+      "source": "greenhouse:gitlab",
+      "source_job_id": "8907130002"
+    },
+    {
+      "source": "greenhouse:gitlab",
+      "source_job_id": "8808549002"
+    },
+    {
+      "source": "greenhouse:gitlab",
+      "source_job_id": "8891730002"
+    },
+    {
+      "source": "greenhouse:gitlab",
+      "source_job_id": "8957054002"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "7993778003"
+    },
+    {
+      "source": "lever:xepelin",
+      "source_job_id": "76957508-6157-4aa4-9ab1-9d944a77930c"
+    },
+    {
+      "source": "lever:despegar",
+      "source_job_id": "77809360-f39c-4a39-805a-8224fc0b9e03"
+    },
+    {
+      "source": "lever:despegar",
+      "source_job_id": "309545ef-20c3-49d5-a5ee-900c2bd3fae5"
+    },
+    {
+      "source": "lever:ryzlabs",
+      "source_job_id": "c0c4753d-098b-466e-ad15-c02133f58035"
+    },
+    {
+      "source": "lever:despegar",
+      "source_job_id": "1d8c3248-4038-4a8f-8b33-f91ff44e7287"
+    },
+    {
+      "source": "lever:despegar",
+      "source_job_id": "72a5c000-6759-4475-8844-37c0a6a416d2"
+    },
+    {
+      "source": "lever:despegar",
+      "source_job_id": "46ad392f-b11b-4295-8e87-89d4be8b1e51"
+    },
+    {
+      "source": "lever:xepelin",
+      "source_job_id": "81772776-ecbd-4a70-a564-696e24797418"
+    },
+    {
+      "source": "lever:ryzlabs",
+      "source_job_id": "4a9dffab-061b-4ae6-891b-8a12f4cb5842"
+    },
+    {
+      "source": "lever:xepelin",
+      "source_job_id": "ca9820e9-c11f-469c-9d65-2b99c820530a"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/dropbox-full-stack-product-software-engineer"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/mercury-litigation-paralegal"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/cato-networks-noc-engineer"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/ritual-ecosystem-engineer"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/v4c-ai-databricks-qa-engineer"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/cribl-technical-support-engineer"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/airbnb-senior-software-engineer-partner-integrations"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/datadog-senior-sales-engineer-majors-central"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/fin-forward-deployed-engineer"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/toptal-cryptography-specialist-for-ai-lab"
+    }
+  ]
+}

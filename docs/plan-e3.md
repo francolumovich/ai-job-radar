@@ -87,7 +87,10 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
   - aciertan "abierto a Argentina" en los 96 y la elegibilidad exacta en 94;
   - combinadas con el modelo, los abiertos por error bajan de 34–37 a 0–1 sobre 84.
 - Fuera del set deciden el 92 % de 1.204 avisos.
-- **Pendiente:** validar con un set nuevo, porque las reglas se escribieron mirando el v1.
+- **Validación con un set nuevo (`evals/eval-set.v2.json`)** ([resumen](../evals/runs/2026-11-27-eligibility-rules-holdout-v2.md)):
+  - 50 avisos, otra semilla, ninguno del v1;
+  - las reglas deciden 48 y aciertan "abierto a Argentina" en los 48, sin abiertos por error;
+  - las etiquetas esperan la revisión de Franco en la planilla "ai-job-radar — revisión de etiquetas v2 (validación)".
 
 ## Pasos siguientes (se detallan después de la medición)
 

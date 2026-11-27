@@ -1,6 +1,6 @@
 // Stage 3/E5: builds the evaluation set and a reading view of its postings for labeling.
 // Usage (stack running):
-//   node scripts/eval-view.mjs [--set evals/eval-set.v1.json] [--per-family 20] [--full]
+//   node scripts/eval-view.mjs [--set evals/eval-set.v1.json] [--per-family 20] [--seed benchmark-v1] [--exclude evals/eval-set.v1.json] [--full]
 // If the set file does not exist it is created: the first N postings per source family by
 // md5(source/source_job_id/benchmark-v1), the same order as the benchmark sample, so that most
 // benchmark postings stay in the set. Only postings that still carry raw_payload are eligible.
@@ -19,6 +19,9 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
 const setPath = path.resolve(root, args.set ?? 'evals/eval-set.v1.json');
 const PER_FAMILY = Number(args['per-family'] ?? 20);
 const FULL = args.full === 'true';
+const SEED = String(args.seed ?? 'benchmark-v1').replace(/[^A-Za-z0-9_-]/g, '');
+// Postings already in another set (for example v1) are left out, so a held-out set never overlaps it.
+const EXCLUDE = args.exclude ? JSON.parse(fs.readFileSync(path.resolve(root, args.exclude), 'utf8')).jobs : [];
 
 const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)
   .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
@@ -34,13 +37,13 @@ if (!fs.existsSync(setPath)) {
     WITH ranked AS (
       SELECT source, source_job_id, split_part(source, ':', 1) AS family,
              row_number() OVER (PARTITION BY split_part(source, ':', 1)
-                                ORDER BY md5(source || '/' || source_job_id || '/benchmark-v1')) AS rn
-      FROM jobs WHERE raw_payload IS NOT NULL)
+                                ORDER BY md5(source || '/' || source_job_id || '/${SEED}')) AS rn
+      FROM jobs WHERE raw_payload IS NOT NULL${EXCLUDE.length ? ` AND (source, source_job_id) NOT IN (${sqlKeys(EXCLUDE)})` : ''})
     SELECT json_agg(json_build_object('source', source, 'source_job_id', source_job_id) ORDER BY family, rn)
     FROM ranked WHERE rn <= ${PER_FAMILY}`);
   fs.writeFileSync(setPath, JSON.stringify({
     created: new Date().toISOString(),
-    rule: `first ${PER_FAMILY} per source family by md5(source/source_job_id/benchmark-v1), postings with raw_payload only`,
+    rule: `first ${PER_FAMILY} per source family by md5(source/source_job_id/${SEED}), postings with raw_payload only${args.exclude ? `, excluding ${args.exclude}` : ''}`,
     jobs,
   }, null, 2) + '\n');
   console.log(`Created ${path.relative(root, setPath)} with ${jobs.length} postings.`);
