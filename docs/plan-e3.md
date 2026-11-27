@@ -79,6 +79,16 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
 - **Medición** ([resumen](../evals/runs/2026-11-26-eval-reference-v1-v2.md)): las cifras se mantienen (IA 74 %), y los dos prompts ubican bien la oficina en 27 de 27 híbridos.
 - **Decisión del 27/11:** pedir herramientas de IA (Claude, ChatGPT, agentes de código) va en un campo aparte, `ai_tools_required`, con `ai_tools_scope` para distinguir si lo pide el puesto o solo un texto institucional. `ai_component` sigue midiendo si el puesto o el producto construye con IA. Etiquetado en los 100 avisos: 46 lo piden, 17 de ellos de desarrollo. Todavía no se agregó al esquema de extracción; se suma cuando se defina el prompt v3.
 
+## Paso 1d — Elegibilidad por reglas (27/11/2026)
+
+- `lib/eligibility.mjs` y `lib/locations.mjs`, con 8 pruebas que pasan ([ADR 0007](decisions/0007-elegibilidad-por-reglas.md)).
+- Contra la referencia ([resumen](../evals/runs/2026-11-27-eligibility-rules.md)):
+  - las reglas deciden 96 de 100 avisos;
+  - aciertan "abierto a Argentina" en los 96 y la elegibilidad exacta en 94;
+  - combinadas con el modelo, los abiertos por error bajan de 34–37 a 0–1 sobre 84.
+- Fuera del set deciden el 92 % de 1.204 avisos.
+- **Pendiente:** validar con un set nuevo, porque las reglas se escribieron mirando el v1.
+
 ## Pasos siguientes (se detallan después de la medición)
 
 2. Prompt v2: glosario de seniority, defensa contra inyección y el esquema con un `description` por campo, cargado desde los archivos (hallazgos de E0).
