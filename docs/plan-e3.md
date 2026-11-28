@@ -109,7 +109,12 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
   - IA 87 % (antes 74 %);
   - herramientas de IA 95 %;
   - 100/100 JSON válidos y 8,8 s por aviso.
-- **Pendiente:** medir sin sesgo, porque las reglas se ajustaron con el v1. Hay que etiquetar seniority, años e IA en el set v2.
+- **Validación en el v2** ([resumen](../evals/runs/2026-11-28-eval-prompt-v3-holdout-v2.md)), con etiquetas de contenido de `claude-opus-5-5` pendientes de revisión:
+  - seniority 94 %;
+  - años 96 %;
+  - herramientas de IA 94 %;
+  - **IA 74 %**, contra el 87 % del v1: el filtro de citas no separa bien el texto institucional. Queda como el campo débil; se mejora y se mide en un set nuevo, o con otro modelo en E5.
+- Planilla de revisión: "ai-job-radar — revisión de contenido v2 (seniority, años e IA)".
 
 ## Pasos siguientes (se detallan después de la medición)
 

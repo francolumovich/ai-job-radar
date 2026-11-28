@@ -23,6 +23,11 @@ const first = fs.readFileSync(path.join(dir, `eval-set.${set}.claude-opus-5-5.js
 const optionalJson = (f) => (fs.existsSync(path.join(dir, f)) ? readJson(f) : null);
 const officeFile = optionalJson(`eval-set.${set}.office-locations.claude-opus-5-5.json`);
 const aiToolsFile = optionalJson(`eval-set.${set}.ai-tools.claude-opus-5-5.json`);
+// v2 labels its content fields (seniority, years, AI) in a second file, reviewed separately from the location fields.
+const contentFile = optionalJson(`eval-set.${set}.content.claude-opus-5-5.json`);
+const contentReviewFile = optionalJson(`eval-set.${set}.review-franco-content.json`);
+const contentReview = new Map((contentReviewFile?.rows ?? []).map((r) => [r.key, r]));
+const CONTENT_FIELDS = ['seniority', 'years_required', 'ai_component', 'ai_tools_required', 'is_dev_role'];
 const reviewFile = readJson(`eval-set.${set}.review-franco.json`);
 const fixes = new Map((optionalJson(`eval-set.${set}.corrections.json`)?.rows ?? []).map((r) => [r.key, r]));
 const review = new Map(reviewFile.rows.map((r) => [r.key, r]));
@@ -34,6 +39,20 @@ const out = first.map((l) => {
   const r = review.get(l.key) ?? (reviewFile.reviewed_all ? { key: l.key, reviewed: true } : undefined);
   const row = { ...l };
   const changes = [];
+  const content = contentFile?.rows[l.key];
+  if (contentFile && !content) throw new Error(`No content labels for ${l.key}`);
+  if (content) {
+    for (const f of CONTENT_FIELDS) row[f] = content[f];
+    row.content_confidence = content.confidence;
+    row.content_notes = content.notes;
+    const cr = contentReview.get(l.key) ?? (contentReviewFile?.reviewed_all ? { key: l.key, reviewed: true } : undefined);
+    if (cr) {
+      for (const f of CONTENT_FIELDS) {
+        if (f in cr && cr[f] !== row[f]) { changes.push({ field: f, from: row[f], to: cr[f], by: 'content review' }); row[f] = cr[f]; }
+      }
+    }
+    row.content_review = cr ? { reviewer: 'franco', reviewed: cr.reviewed, comment: cr.comment ?? null } : { reviewer: null, reviewed: false, comment: null };
+  }
   if (r) {
     for (const f of EDITABLE) {
       if (r.not_applied && f in r.not_applied) continue;

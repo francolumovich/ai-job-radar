@@ -202,6 +202,9 @@ lines.push('- Por día: depende de los avisos nuevos diarios, que se miden compa
 
 const summaryDir = path.join(root, 'evals', 'runs');
 fs.mkdirSync(summaryDir, { recursive: true });
-const summaryPath = path.join(summaryDir, `${stamp.slice(0, 10)}-benchmark-${MODEL.replace(/[:/]/g, '-')}-prompt-${PROMPT}${LIMIT ? '-dry-run' : ''}.md`);
+// The set name goes in the file name when it is not the default benchmark sample, so runs on different sets
+// on the same day do not overwrite each other.
+const setTag = args.sample ? `-${path.basename(samplePath, '.json')}` : '';
+const summaryPath = path.join(summaryDir, `${stamp.slice(0, 10)}-benchmark-${MODEL.replace(/[:/]/g, '-')}-prompt-${PROMPT}${setTag}${LIMIT ? '-dry-run' : ''}.md`);
 fs.writeFileSync(summaryPath, lines.join('\n') + '\n');
 console.log(`\nSummary: ${path.relative(root, summaryPath)}`);
