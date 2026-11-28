@@ -1,0 +1,8 @@
+{
+  "date": "2026-11-27",
+  "note": "Label fixes found after the review. Get on Board shows a 'Remote work policy' line on the public job page that the API description does not include; the first pass did not see it.",
+  "rows": [
+    {"key": "getonboard/senior-net-backend-developer-legacy-platform-niuro-remote", "remote_eligibility": "latam", "reason": "The public page says candidates must reside in South America, Central America or Mexico."},
+    {"key": "getonboard/full-stack-engineer-react-net-aws-improving-remote", "remote_eligibility": "latam", "reason": "The public page lists Colombia, Peru, Argentina and Chile."}
+  ]
+}

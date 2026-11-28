@@ -1,0 +1,13 @@
+{
+  "reviewer": "franco",
+  "date": "2026-11-27",
+  "source": "Google Sheet 'ai-job-radar — revisión de etiquetas v2 (validación)', columns N to S",
+  "note": "All 50 rows reviewed. Only rows with a correction or a comment are listed; the rest were accepted as labeled. Comments are paraphrased without quoting the postings.",
+  "reviewed_all": true,
+  "rows": [
+    {"key": "getonboard/desarrollador-sap-abap-senior-factor-it-remote", "reviewed": true, "modality": "remote", "remote_eligibility": "other_country", "comment": "La sección de política de trabajo remoto, al final del aviso, dice que es remoto solo para Perú y Colombia."},
+    {"key": "getonboard/senior-product-engineer-chipax-remote", "reviewed": true, "modality": "remote", "remote_eligibility": "other_country", "comment": "La política de trabajo remoto pide residir en Chile.", "not_applied": {"office_countries": "Es remoto: los campos de oficina solo se usan para híbrido o presencial."}},
+    {"key": "weworkremotely/https://weworkremotely.com/remote-jobs/dropbox-full-stack-product-software-engineer", "reviewed": true, "comment": "No encontró en la página que diga remoto en Polonia."},
+    {"key": "weworkremotely/https://weworkremotely.com/remote-jobs/v4c-ai-databricks-qa-engineer", "reviewed": true, "comment": "La empresa tiene puestos en India y Europa también."}
+  ]
+}

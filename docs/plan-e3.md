@@ -90,7 +90,15 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
 - **Validación con un set nuevo (`evals/eval-set.v2.json`)** ([resumen](../evals/runs/2026-11-27-eligibility-rules-holdout-v2.md)):
   - 50 avisos, otra semilla, ninguno del v1;
   - las reglas deciden 48 y aciertan "abierto a Argentina" en los 48, sin abiertos por error;
-  - las etiquetas esperan la revisión de Franco en la planilla "ai-job-radar — revisión de etiquetas v2 (validación)".
+  - Franco revisó los 50 y corrigió 2, dos remotos de Get on Board limitados a Perú y Colombia, y a Chile.
+- **Get on Board, límites de país y región:** la API trae `location_tenants` y `location_regions` como ids, sin nombre. Su significado sale de la línea "must reside in…" de las páginas públicas, leída en avisos que no están en el v2:
+  - países: 1 CL, 2 AR, 3 PE, 5 US, 6 CO, 7 MX, 12 BR, 20 UY, 21 VE, 24 CR, 27 EC, 29 SV, 114 DO;
+  - regiones: 6 Sudamérica, 9 Centroamérica.
+- **Resultado con esos límites:**
+  - v2 revisado: 50 de 50 decididos y "abierto a Argentina" correcto en los 50 ([resumen](../evals/runs/2026-11-27-eligibility-rules-holdout-v2-reviewed.md));
+  - v1: 100 de 100, después de corregir 2 etiquetas que la primera pasada no podía ver ([resumen](../evals/runs/2026-11-27-eligibility-rules-v1-gob-limits.md));
+  - fuera de los sets se decide el 97,5 %.
+- **Qué falta:** solo Greenhouse con una ubicación sin modalidad. El modelo queda para esos y para el resto de los campos.
 
 ## Pasos siguientes (se detallan después de la medición)
 
