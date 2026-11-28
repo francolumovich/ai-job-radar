@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JobExtraction v3",
+  "description": "Fields extracted from one job posting. Location, modality and eligibility are not asked: code reads them from the source's structured fields (lib/eligibility.mjs). Every judgment comes with a short quote from the posting, and code discards a judgment whose quote is not in the posting.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "seniority_evidence": {
+      "type": ["string", "null"],
+      "description": "Exact words from the posting (max 12) that state the level, such as 'Senior', 'Semi Senior', 'Staff', 'Junior', 'mid-level'. null if the posting does not state a level. Years of experience, responsibilities or salary are not a level."
+    },
+    "seniority": {
+      "type": "string",
+      "enum": ["junior", "mid", "senior", "lead", "unknown"],
+      "description": "The level in seniority_evidence. unknown when seniority_evidence is null. 'Semi Senior', 'SSr', 'Intermediate', 'Mid-level' = mid; 'Jr', 'Trainee', 'Intern' = junior; 'Sr' = senior; 'Staff', 'Principal', 'Lead', 'Head' = lead."
+    },
+    "years_required": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Minimum years of experience in the main requirement, as an integer. For a range like 3-5 use 3. null if not stated."
+    },
+    "stack": {
+      "type": "array",
+      "items": { "type": "string" },
+      "maxItems": 12,
+      "description": "Up to 12 technologies explicitly named in the posting, most important first. Do not infer."
+    },
+    "ai_evidence": {
+      "type": ["string", "null"],
+      "description": "Exact words from the posting (max 15) showing that the role or the company's product builds with LLMs, AI agents, RAG or machine learning. null if there is none. Using AI tools to work does not count here."
+    },
+    "ai_component": {
+      "type": "boolean",
+      "description": "true only if ai_evidence is not null."
+    },
+    "ai_tools_evidence": {
+      "type": ["string", "null"],
+      "description": "Exact words from the posting (max 15) asking the candidate to use AI tools in their work (Claude, ChatGPT, Copilot, coding agents, 'AI fluency'). null if there is none."
+    },
+    "ai_tools_required": {
+      "type": "boolean",
+      "description": "true only if ai_tools_evidence is not null."
+    },
+    "salary": {
+      "type": ["string", "null"],
+      "description": "Salary as written in the posting, else null."
+    },
+    "summary_es": {
+      "type": "string",
+      "description": "One sentence in Spanish, max 20 words: role and product. Do not list requirements."
+    }
+  },
+  "required": [
+    "seniority_evidence",
+    "seniority",
+    "years_required",
+    "stack",
+    "ai_evidence",
+    "ai_component",
+    "ai_tools_evidence",
+    "ai_tools_required",
+    "salary",
+    "summary_es"
+  ]
+}

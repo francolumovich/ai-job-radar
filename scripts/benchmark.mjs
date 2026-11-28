@@ -1,6 +1,6 @@
 // Stage 3, step 1: measures how a local Ollama model performs on real postings from the database.
 // Usage (stack and Ollama running):
-//   node scripts/benchmark.mjs --model qwen3:4b [--prompt v1|v2] [--sample evals/eval-set.v1.json] [--n 100] [--ctx 8192] [--trim 4000 | --no-trim] [--limit 3]
+//   node scripts/benchmark.mjs --model qwen3:4b [--prompt v1|v2|v3] [--sample evals/eval-set.v1.json] [--n 100] [--ctx 8192] [--trim 4000 | --no-trim] [--limit 3]
 // Writes per-posting details (with extractions) to data/benchmark/ (git-ignored) and a summary without
 // posting text to evals/runs/. The sample ids are fixed in evals/benchmark-sample.json for repeatability.
 import { execFileSync } from 'node:child_process';
@@ -19,7 +19,7 @@ const CTX = Number(args.ctx ?? 8192);
 const TRIM = Number(args.trim ?? 4000);
 const NO_TRIM = args['no-trim'] === 'true';
 const PROMPT = args.prompt ?? 'v1';
-if (!['v1', 'v2'].includes(PROMPT)) throw new Error('--prompt must be v1 or v2');
+if (!['v1', 'v2', 'v3'].includes(PROMPT)) throw new Error('--prompt must be v1, v2 or v3');
 const LIMIT = args.limit ? Number(args.limit) : null;
 const OLLAMA = args.ollama ?? 'http://localhost:11434';
 const PER_FAMILY = Math.ceil(N / 6);
@@ -59,7 +59,7 @@ const toRun = LIMIT ? jobs.slice(0, LIMIT) : jobs;
 // ---------------------------------------------------------------- prompt and validation
 // v1: one user message with instructions, schema and posting. v2: instructions and schema in a constant system
 // message (its processing can be reused across postings) and the posting alone in the user message.
-const schemaFile = PROMPT === 'v1' ? 'extraction.schema.json' : 'extraction.v2.schema.json';
+const schemaFile = PROMPT === 'v1' ? 'extraction.schema.json' : `extraction.${PROMPT}.schema.json`;
 const schemaText = fs.readFileSync(path.join(root, 'schemas', schemaFile), 'utf8');
 const schema = JSON.parse(schemaText);
 const postingText = (job, description) =>
@@ -69,7 +69,7 @@ if (PROMPT === 'v1') {
   const template = fs.readFileSync(path.join(root, 'prompts', 'extraction.v1.md'), 'utf8');
   buildMessages = (job, description) => [{ role: 'user', content: template.replace('{{SCHEMA}}', schemaText).replace('{{POSTING}}', postingText(job, description)) }];
 } else {
-  const system = fs.readFileSync(path.join(root, 'prompts', 'extraction.v2.system.md'), 'utf8').replace('{{SCHEMA}}', schemaText);
+  const system = fs.readFileSync(path.join(root, 'prompts', `extraction.${PROMPT}.system.md`), 'utf8').replace('{{SCHEMA}}', schemaText);
   buildMessages = (job, description) => [
     { role: 'system', content: system },
     { role: 'user', content: `<posting>\n${postingText(job, description)}\n</posting>` },
@@ -163,7 +163,7 @@ const full = rows.filter((r) => r.variant === 'full');
 const tFull = stats(full.map((r) => r.total_s));
 const lines = [];
 lines.push(`# Benchmark ${MODEL} — ${new Date().toISOString().slice(0, 10)}`, '');
-lines.push(`Muestra: ${full.length} avisos de \`evals/benchmark-sample.json\` · num_ctx ${CTX} · temperatura 0 · prompt ${PROMPT} · think false.`, '');
+lines.push(`Muestra: ${full.length} avisos de \`${path.relative(root, samplePath).split(path.sep).join('/')}\` · num_ctx ${CTX} · temperatura 0 · prompt ${PROMPT} · think false.`, '');
 lines.push('## Descripción completa', '');
 lines.push('| Métrica | Media | p50 | p90 | Máx |', '|---|---|---|---|---|');
 for (const [label, key] of [['Tiempo por aviso (s)', 'total_s'], ['Tokens de entrada', 'prompt_tokens'], ['Tokens de salida', 'output_tokens'], ['Lectura del prompt (s)', 'prompt_s'], ['Generación (s)', 'output_s']]) {
@@ -174,7 +174,7 @@ lines.push('', `- JSON válido según el esquema: ${full.filter((r) => r.valid).
 const ex = full.map((r) => r.extraction).filter(Boolean);
 const contradictory = ex.filter((e) => (e.modality === 'remote' && e.remote_eligibility === 'not_remote')
   || (['hybrid', 'onsite'].includes(e.modality) && ['argentina', 'latam', 'global'].includes(e.remote_eligibility)));
-lines.push(`- Contradicciones modalidad/elegibilidad (remote + not_remote, o hybrid/onsite + elegibilidad remota): ${contradictory.length}/${ex.length}`);
+if (ex.some((e) => 'remote_eligibility' in e)) lines.push(`- Contradicciones modalidad/elegibilidad (remote + not_remote, o hybrid/onsite + elegibilidad remota): ${contradictory.length}/${ex.length}`);
 lines.push(`- \`seniority: unknown\`: ${ex.filter((e) => e.seniority === 'unknown').length}/${ex.length}`);
 lines.push(`- Largo medio de \`summary_es\`: ${f1(stats(ex.map((e) => (e.summary_es ?? '').split(/\s+/).filter(Boolean).length)).mean)} palabras`);
 lines.push(`- Entradas de más de 4.096 tokens (se cortarían con el contexto por defecto de Ollama): ${full.filter((r) => r.over_4096).length}`);
@@ -191,7 +191,7 @@ if (pairs.length) {
   const same = (a, b, k) => JSON.stringify(a?.extraction?.[k]) === JSON.stringify(b?.extraction?.[k]);
   lines.push('', `## Recorte a ${TRIM} caracteres (${pairs.length} avisos más largos)`, '');
   lines.push(`- Tiempo ahorrado por aviso: media ${f1(stats(saved).mean)} s, p50 ${f1(stats(saved).p50)} s`);
-  for (const k of ['modality', 'remote_eligibility', 'seniority', 'years_required', 'ai_component']) {
+  for (const k of ['modality', 'remote_eligibility', 'seniority', 'years_required', 'ai_component'].filter((f) => f in schema.properties)) {
     lines.push(`- \`${k}\` igual con y sin recorte: ${pairs.filter(([r, t]) => same(r, t, k)).length}/${pairs.length}`);
   }
   lines.push('', 'Que un campo cambie con el recorte no dice cuál de los dos es correcto: eso lo mide el set etiquetado de E5.');

@@ -100,6 +100,17 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
   - fuera de los sets se decide el 97,5 %.
 - **Qué falta:** solo Greenhouse con una ubicación sin modalidad. El modelo queda para esos y para el resto de los campos.
 
+## Paso 2b — Prompt v3 con citas (28/11/2026)
+
+- Esquema y prompt v3, más `lib/extraction-rules.mjs` con 14 pruebas que pasan ([ADR 0008](decisions/0008-prompt-v3-con-citas.md)).
+- **Contra la referencia v1** ([resumen](../evals/runs/2026-11-28-eval-prompt-v3-with-rules.md)):
+  - seniority 99 % (antes ~55 %);
+  - años 95 %;
+  - IA 87 % (antes 74 %);
+  - herramientas de IA 95 %;
+  - 100/100 JSON válidos y 8,8 s por aviso.
+- **Pendiente:** medir sin sesgo, porque las reglas se ajustaron con el v1. Hay que etiquetar seniority, años e IA en el set v2.
+
 ## Pasos siguientes (se detallan después de la medición)
 
 2. Prompt v2: glosario de seniority, defensa contra inyección y el esquema con un `description` por campo, cargado desde los archivos (hallazgos de E0).
