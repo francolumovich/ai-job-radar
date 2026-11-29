@@ -125,7 +125,36 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
 - **Pipeline contra rúbrica** (`scripts/eval-scoring.mjs`): misma decisión en 99 de 100 avisos del v1 y en 49 de 50 del v2, y mismo puntaje en todos los no descartados ([v1](../evals/runs/2026-11-29-scoring-v1.md), [v2](../evals/runs/2026-11-29-scoring-v2.md)).
 - **Puestos que no son de desarrollo:** Franco decidió descartarlos (29/11). `lib/role-rules.mjs` lo decide por el título, de forma conservadora: no descarta ningún puesto de desarrollo de los dos sets, y descarta 382 de los 1.314 de la base. Con eso, pipeline y rúbrica coinciden en el 100 % de los avisos del v1 y del v2. En total hay 20 pruebas en `lib/`.
 
-## Pasos siguientes (se detallan después de la medición)
+## Paso 4 — Tabla `extractions` y workflow de extracción (29/11/2026)
+
+- **Migración 003:** la tabla `extractions` y la vista `job_scores`. El workflow "Extract new jobs" lo genera `scripts/build-extract-workflow.mjs` desde `lib/` y el prompt v3 ([ADR 0009](decisions/0009-workflow-de-extraccion.md)).
+- **Descarte previo al modelo** por ubicación, puesto y seniority del título: el modelo solo procesa lo que puede servir.
+- **Verificación sobre los 150 avisos etiquetados:**
+  - misma decisión que la rúbrica aplicada a las etiquetas en 150 de 150, y mismo puntaje en los 11 no descartados ([v1](../evals/runs/2026-11-29-workflow-v1.md), [v2](../evals/runs/2026-11-29-workflow-v2.md));
+  - antes de importarlo, el código de los nodos se ejecutó fuera de n8n y dio las mismas 150 decisiones que la pipeline en Node.
+- **Acumulado completo:**
+  - 1.304 avisos en 4 corridas, unos 11 minutos en total;
+  - 1.224 descartados por reglas sin modelo, los motivos más frecuentes:
+    - remoto limitado a otro país: 506;
+    - puesto que no es de desarrollo: 376;
+    - híbrido o presencial fuera de Tandil: 209;
+    - Senior o Lead por título: 133;
+  - 80 pasaron por el modelo, todos con JSON válido; quedaron 32 para postular, 16 para revisar, 26 por debajo del umbral y 6 descartados por años o por la cita.
+
+## Cierre de E3
+
+**Criterio de la especificación:** 20 avisos procesados, con JSON válido y puntajes que coinciden con la rúbrica.
+
+- **Cumplido:** 80 de 80 extracciones del modelo con JSON válido en el acumulado, y 150 avisos etiquetados con la misma decisión que la rúbrica.
+- **Quedan como hallazgos para E4 y E5:**
+  1. **La rúbrica de la skill descarta "plataformas de microtareas o entrenamiento de IA", y el código todavía no.** Aparecen como candidatos tareas para laboratorios de IA (Toptal), revisores de código (Careerflow.ai) y pasantías de ingeniería de IA. Falta una regla.
+  2. **Componente de IA:** 74 % en el v2. Es el campo débil y se mide de nuevo en E5.
+  3. **Disparo:** el workflow se dispara por webhook local o a mano. La programación diaria y la planilla quedan para E4.
+  4. **Proveedor configurable** (ADR 0005): por ahora solo Ollama. La comparación con modelos por API queda para E5.
+
+## Pasos que quedaron del plan original
+
+Todos se hicieron (pasos 2b, 3 a 5), salvo el proveedor configurable, que pasa a E5.
 
 2. Prompt v2: glosario de seniority, defensa contra inyección y el esquema con un `description` por campo, cargado desde los archivos (hallazgos de E0).
 3. Proveedor configurable (ADR 0005): Ollama por defecto.

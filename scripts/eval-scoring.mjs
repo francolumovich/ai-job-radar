@@ -4,6 +4,8 @@
 // Both sides use the model's stack, because the stack is not labeled, so a difference comes from the other fields.
 // Usage (stack running): node scripts/eval-scoring.mjs --labels evals/labels/eval-set.v1.reference.jsonl
 //   --run data/benchmark/<v3 run>.jsonl [--criteria config/criteria.local.json] [--out evals/runs/<name>.md]
+//   or --from-db [--pipeline v3] instead of --run: the pipeline side is what the n8n workflow stored in extractions
+//   (latest row per posting), so the comparison covers the workflow itself.
 // The output has keys, decisions and points only; no posting text.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,13 +19,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
 const labelsPath = path.resolve(root, opt('labels', 'evals/labels/eval-set.v1.reference.jsonl'));
-const runPath = path.resolve(root, opt('run', ''));
+const FROM_DB = argv.includes('--from-db');
+const PIPELINE = opt('pipeline', 'v3');
+const runPath = FROM_DB ? null : path.resolve(root, opt('run', ''));
 const criteria = JSON.parse(fs.readFileSync(path.resolve(root, opt('criteria', 'config/criteria.local.json')), 'utf8'));
 const out = opt('out', null);
 
 const readJsonl = (p) => fs.readFileSync(p, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
 const labels = new Map(readJsonl(labelsPath).map((l) => [l.key, l]));
-const run = new Map(readJsonl(runPath).filter((r) => r.variant === 'full' && r.extraction).map((r) => [`${r.source}/${r.source_job_id}`, r.extraction]));
+const run = FROM_DB ? new Map() : new Map(readJsonl(runPath).filter((r) => r.variant === 'full' && r.extraction).map((r) => [`${r.source}/${r.source_job_id}`, r.extraction]));
 const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)
   .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
 const keys = [...labels.keys()].map((k) => `'${k.replace(/'/g, "''")}'`).join(',');
@@ -31,13 +35,33 @@ const jobs = new Map(JSON.parse(execFileSync('docker', ['compose', 'exec', '-T',
   `SELECT json_agg(json_build_object('key', source || '/' || source_job_id, 'source', source, 'title', title, 'description', description, 'raw', raw_payload, 'location', location_raw))
    FROM jobs WHERE source || '/' || source_job_id IN (${keys})`], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim()).map((j) => [j.key, j]));
 
+const stored = new Map();
+if (FROM_DB) {
+  const q = `SELECT json_agg(x) FROM (SELECT DISTINCT ON (source, source_job_id) source || '/' || source_job_id AS key, model, decision, score,
+      discard_reason, score_breakdown, final FROM extractions WHERE pipeline_version = '${PIPELINE.replace(/'/g, "''")}' AND source || '/' || source_job_id IN (${keys})
+      ORDER BY source, source_job_id, created_at DESC) x`;
+  const out = execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', env.POSTGRES_USER, '-d', env.JOBRADAR_DB || 'jobradar', '-tA', '-c', q],
+    { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim();
+  for (const r of JSON.parse(out || 'null') ?? []) stored.set(r.key, r);
+}
+
 const rows = [];
 for (const [key, label] of labels) {
   const job = jobs.get(key);
-  const model = run.get(key);
-  if (!job || !model) continue;
-  const finalized = finalizeExtraction(model, job);
-  const pipeline = scorePosting({ eligibility: eligibilityFromSource(job.source, job.raw, job), extraction: finalized, location: job.location, title: job.title }, criteria);
+  let pipeline;
+  let finalized;
+  if (FROM_DB) {
+    const r = stored.get(key);
+    if (!job || !r) continue;
+    finalized = r.final ?? { stack: [] };
+    const { notes, stack, ...breakdown } = r.score_breakdown ?? {};
+    pipeline = { decision: r.decision, score: r.score, discard_reason: r.discard_reason, breakdown: r.score_breakdown ? breakdown : null, model: r.model };
+  } else {
+    const model = run.get(key);
+    if (!job || !model) continue;
+    finalized = finalizeExtraction(model, job);
+    pipeline = scorePosting({ eligibility: eligibilityFromSource(job.source, job.raw, job), extraction: finalized, location: job.location, title: job.title }, criteria);
+  }
   const goldEligibility = { decided: label.remote_eligibility !== 'unknown', modality: label.modality, remote_eligibility: label.remote_eligibility,
     eligible_from_argentina: label.eligible_from_argentina, confidence: 'high' };
   const goldLocation = label.office_cities?.length ? label.office_cities.join(', ') : job.location;
@@ -61,7 +85,9 @@ const lines = [];
 const say = (s = '') => lines.push(s);
 say(`# Puntaje: pipeline contra rúbrica — ${new Date().toISOString().slice(0, 10)}`);
 say();
-say(`Etiquetas \`${path.relative(root, labelsPath).split(path.sep).join('/')}\`, corrida \`${path.basename(runPath, '.jsonl')}\`, ${rows.length} avisos. Los dos lados usan el stack del modelo.`);
+const source = FROM_DB ? `tabla \`extractions\` (${PIPELINE}), lo que guardó el workflow de n8n` : `corrida \`${path.basename(runPath, '.jsonl')}\``;
+say(`Etiquetas \`${path.relative(root, labelsPath).split(path.sep).join('/')}\`, ${source}, ${rows.length} avisos. Los dos lados usan el stack del modelo.`);
+if (FROM_DB) say(`Pasaron por el modelo ${rows.filter((r) => r.pipeline.model !== 'rules').length}; las reglas descartaron antes del modelo ${rows.filter((r) => r.pipeline.model === 'rules').length}.`);
 say();
 say('| Medida | Valor |');
 say('|---|---|');

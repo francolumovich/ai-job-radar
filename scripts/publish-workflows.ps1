@@ -9,7 +9,8 @@ $production = @(
     "SourceWWRrss0001",   # Source We Work Remotely
     "SourceGetOnBoard",   # Source Get on Board
     "SourceATScompany",   # Source ATS companies
-    "IngestAllSources"    # Ingest all sources (orchestrator, local webhook)
+    "IngestAllSources",   # Ingest all sources (orchestrator, local webhook)
+    "ExtractNewJobs01"    # Extract new jobs (rules + model + scoring, local webhook)
 )
 
 Push-Location $root
