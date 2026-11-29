@@ -1,10 +1,70 @@
 {
-  "_comment": "Copy to criteria.local.json (git-ignored) and set your own values.",
-  "home_city": "Tandil",
-  "accepted_remote_regions": ["argentina", "latam", "global"],
-  "max_years_required": 4,
-  "excluded_seniority": ["senior", "lead"],
-  "supported_stack": ["Java", "Spring Boot", "TypeScript", "Node.js", "NestJS", "PostgreSQL", "React", "Next.js"],
-  "min_monthly_salary_usd": 0,
-  "thresholds": { "apply": 6, "review": 5 }
+  "_comment": "Copy to criteria.local.json (git-ignored) and set your own values. lib/scoring.mjs reads this structure.",
+  "home_city": "Your city",
+  "home_country": "AR",
+  "discard": {
+    "onsite_or_hybrid_outside_home_city": true,
+    "remote_restricted_to_other_country": true,
+    "seniority": [
+      "senior",
+      "lead"
+    ],
+    "min_years_required": 5,
+    "non_dev_roles": true
+  },
+  "stack": {
+    "_note": "primary = used at work and defensible in an interview; secondary = used for real in a smaller scope (counts half).",
+    "primary": [
+      "Java",
+      "Spring Boot",
+      "TypeScript",
+      "Node.js",
+      "PostgreSQL",
+      "React"
+    ],
+    "secondary": [
+      "Python",
+      "Docker",
+      "AWS"
+    ],
+    "aliases": {
+      "postgres": "PostgreSQL",
+      "spring": "Spring Boot",
+      "node": "Node.js",
+      "js": "JavaScript",
+      "ts": "TypeScript"
+    }
+  },
+  "scoring": {
+    "ai": {
+      "ai_component": 3,
+      "only_ai_tools_required": 1,
+      "none": 0
+    },
+    "stack": {
+      "max": 3,
+      "thresholds": [
+        0.66,
+        0.4,
+        0.2
+      ],
+      "secondary_weight": 0.5,
+      "items_considered": 6,
+      "no_stack": 1
+    },
+    "years": {
+      "up_to_3": 2,
+      "exactly_4": 1,
+      "not_stated": 1
+    },
+    "remote_verified_argentina_or_latam": 1,
+    "salary": {
+      "compatible_or_unknown": 1,
+      "min_monthly_usd": null
+    }
+  },
+  "thresholds": {
+    "apply": 6,
+    "review": 5
+  }
 }

@@ -116,6 +116,15 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
   - **IA 74 %**, contra el 87 % del v1: el filtro de citas no separa bien el texto institucional. Queda como el campo débil; se mejora y se mide en un set nuevo, o con otro modelo en E5.
 - Franco revisó las 50 etiquetas de contenido el 29/11 y corrigió 3 de `is_dev_role`. Las cifras quedan confirmadas contra la referencia revisada.
 
+## Paso 5 — Reglas de puntaje (29/11/2026)
+
+- `lib/scoring.mjs` aplica la rúbrica de la skill de búsqueda con los criterios de `config/criteria.local.json`. Ese archivo Git lo ignora; `criteria.example.json` es la plantilla.
+  - **Descartes:** híbrido o presencial fuera de Tandil, remoto limitado a otro país, Senior o más, 5 años o más.
+  - **Puntaje:** IA 0–3 (construye con IA 3, solo pide herramientas 1), stack 0–3 (principal 1, secundario 0,5, sobre las primeras 6 tecnologías), años 2/1/1, remoto verificado 1, salario 1.
+  - 19 pruebas en total en `lib/`.
+- **Pipeline contra rúbrica** (`scripts/eval-scoring.mjs`): misma decisión en 99 de 100 avisos del v1 y en 49 de 50 del v2, y mismo puntaje en todos los no descartados ([v1](../evals/runs/2026-11-29-scoring-v1.md), [v2](../evals/runs/2026-11-29-scoring-v2.md)).
+- **Puestos que no son de desarrollo:** Franco decidió descartarlos (29/11). `lib/role-rules.mjs` lo decide por el título, de forma conservadora: no descarta ningún puesto de desarrollo de los dos sets, y descarta 382 de los 1.314 de la base. Con eso, pipeline y rúbrica coinciden en el 100 % de los avisos del v1 y del v2. En total hay 20 pruebas en `lib/`.
+
 ## Pasos siguientes (se detallan después de la medición)
 
 2. Prompt v2: glosario de seniority, defensa contra inyección y el esquema con un `description` por campo, cargado desde los archivos (hallazgos de E0).
