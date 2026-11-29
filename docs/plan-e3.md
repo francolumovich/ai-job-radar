@@ -114,7 +114,7 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
   - años 96 %;
   - herramientas de IA 94 %;
   - **IA 74 %**, contra el 87 % del v1: el filtro de citas no separa bien el texto institucional. Queda como el campo débil; se mejora y se mide en un set nuevo, o con otro modelo en E5.
-- Planilla de revisión: "ai-job-radar — revisión de contenido v2 (seniority, años e IA)".
+- Franco revisó las 50 etiquetas de contenido el 29/11 y corrigió 3 de `is_dev_role`. Las cifras quedan confirmadas contra la referencia revisada.
 
 ## Pasos siguientes (se detallan después de la medición)
 

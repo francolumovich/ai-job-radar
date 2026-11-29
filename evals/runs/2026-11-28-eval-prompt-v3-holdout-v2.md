@@ -51,3 +51,7 @@ Medición sin sesgo: el v2 no se usó para ajustar las reglas de `lib/extraction
 
   Cualquiera de ellas se mide sobre un set nuevo.
 - **Tiempo:** 9,6 s por aviso y 50/50 JSON válidos.
+
+## Revisión de Franco (29/11/2026)
+
+Revisó las etiquetas de contenido de los 50 avisos. Corrigió 3, todas en `is_dev_role`, que el modelo no extrae: un jefe de proyectos TI, un arquitecto de servicios profesionales y un solutions engineer, que piden trabajo práctico de ingeniería. Seniority, años, IA y herramientas de IA quedaron como estaban, así que las cifras de la tabla son ahora contra la referencia revisada.

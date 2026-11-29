@@ -1,0 +1,12 @@
+{
+  "reviewer": "franco",
+  "date": "2026-11-29",
+  "source": "Google Sheet 'ai-job-radar — revisión de contenido v2 (seniority, años e IA)', columns M to S",
+  "note": "All 50 rows reviewed. Only rows with a correction are listed; the rest were accepted as labeled. Comments are paraphrased without quoting the postings.",
+  "reviewed_all": true,
+  "rows": [
+    {"key": "getonboard/jefe-a-de-proyectos-ti-bomberos-de-chile-santiago", "reviewed": true, "is_dev_role": true, "comment": "La página pide mucha experiencia de desarrollo e ingeniería: lenguajes, bases de datos, DevOps."},
+    {"key": "greenhouse:gitlab/8957054002", "reviewed": true, "is_dev_role": true, "comment": "Pide experiencia práctica en migraciones, arquitectura cloud, DevOps y CI/CD."},
+    {"key": "greenhouse:sezzle/7849512003", "reviewed": true, "is_dev_role": true, "comment": "Pide experiencia práctica con APIs REST y webhooks."}
+  ]
+}
