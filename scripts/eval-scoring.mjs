@@ -54,7 +54,9 @@ for (const [key, label] of labels) {
     const r = stored.get(key);
     if (!job || !r) continue;
     finalized = r.final ?? { stack: [] };
-    const { notes, stack, ...breakdown } = r.score_breakdown ?? {};
+    // Rows before 2026-11-30 kept the stack detail under `stack`, overwriting the points; later rows use stack_detail.
+    const { notes, stack_detail: _detail, ...breakdown } = r.score_breakdown ?? {};
+    if (typeof breakdown.stack === 'object') delete breakdown.stack;
     pipeline = { decision: r.decision, score: r.score, discard_reason: r.discard_reason, breakdown: r.score_breakdown ? breakdown : null, model: r.model };
   } else {
     const model = run.get(key);

@@ -12,7 +12,7 @@ export const WORKFLOW_FILE = path.join(root, 'workflows', 'extract-new-jobs.json
 // PROMPT_VERSION names the schema and prompt files; PIPELINE_VERSION changes whenever the rules change, so the
 // next run processes every posting again.
 const PROMPT_VERSION = 'v3';
-const PIPELINE_VERSION = 'v3.1';
+export const PIPELINE_VERSION = 'v3.1';
 const LIB_ORDER = ['locations.mjs', 'eligibility.mjs', 'role-rules.mjs', 'extraction-rules.mjs', 'scoring.mjs'];
 const RULES_EXPORTS = ['eligibilityFromSource', 'prescreen', 'finalizeExtraction', 'scorePosting'];
 
@@ -116,7 +116,7 @@ const rows = $input.all().map((item, i) => {
   const s = RULES.scorePosting({ eligibility: prep.base.eligibility, extraction: final, location: prep.job.location, title: prep.job.title,
     description: prep.job.description }, criteria);
   return { ...row, final, decision: s.decision, score: s.score, discard_reason: s.discard_reason,
-    score_breakdown: { ...s.breakdown, notes: s.notes, stack: s.stack_detail } };
+    score_breakdown: { ...s.breakdown, notes: s.notes, stack_detail: s.stack_detail } };
 });
 // A row in error is processed again on the next run (the save statement replaces it).
 return rows.length ? [{ json: { rows } }] : [];
@@ -168,6 +168,8 @@ RETURNING id, decision;`;
     { parameters: {}, type: 'n8n-nodes-base.manualTrigger', typeVersion: 1, position: [0, 0], id: id('Manual trigger'), name: 'Manual trigger' },
     { parameters: { httpMethod: 'POST', path: 'extract-new', responseMode: 'onReceived', options: {} }, type: 'n8n-nodes-base.webhook',
       typeVersion: 2, position: [0, 200], id: id('Local webhook'), name: 'Local webhook', webhookId: id('webhook') },
+    { parameters: { inputSource: 'passthrough' }, type: 'n8n-nodes-base.executeWorkflowTrigger', typeVersion: 1.1, position: [0, 400],
+      id: id('When called by the daily run'), name: 'When called by the daily run' },
     code('Settings', settingsCode, 240, 100),
     { parameters: { fileSelector: '/config/criteria.local.json', options: {} }, type: 'n8n-nodes-base.readWriteFile', typeVersion: 1,
       position: [480, 100], id: id('Read criteria'), name: 'Read criteria' },
@@ -192,6 +194,7 @@ RETURNING id, decision;`;
   const connections = {
     'Manual trigger': link('Settings'),
     'Local webhook': link('Settings'),
+    'When called by the daily run': link('Settings'),
     Settings: link('Read criteria'),
     'Read criteria': link('Parse criteria'),
     'Parse criteria': link('Pending jobs'),

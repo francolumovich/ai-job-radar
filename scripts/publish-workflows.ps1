@@ -10,7 +10,9 @@ $production = @(
     "SourceGetOnBoard",   # Source Get on Board
     "SourceATScompany",   # Source ATS companies
     "IngestAllSources",   # Ingest all sources (orchestrator, local webhook)
-    "ExtractNewJobs01"    # Extract new jobs (rules + model + scoring, local webhook)
+    "ExtractNewJobs01",   # Extract new jobs (rules + model + scoring, local webhook)
+    "DeliverNewJobs01",   # Deliver new jobs (sheet + email, local webhook)
+    "DailyRadarRun001"    # Daily run (schedule: weekdays 12:00)
 )
 
 Push-Location $root

@@ -68,5 +68,10 @@
   "thresholds": {
     "apply": 6,
     "review": 5
+  },
+  "delivery": {
+    "sheet_id": "your-google-sheet-id",
+    "sheet_tab": "Oportunidades",
+    "email_to": "you@example.com"
   }
 }

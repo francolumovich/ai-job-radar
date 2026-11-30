@@ -1,7 +1,7 @@
 {
   "id": "IngestAllSources",
   "name": "Ingest all sources",
-  "description": "Runs every source in its own branch and stores each package. A failing source is recorded as an error run and does not stop the others. The webhook listens on 127.0.0.1 only (local tests); the schedule arrives in stage 4.",
+  "description": "Runs every source in its own branch and stores each package. A failing source is recorded as an error run and does not stop the others. The webhook listens on 127.0.0.1 only (local tests); the daily run calls it on weekdays (stage 4).",
   "active": true,
   "isArchived": false,
   "nodes": [
@@ -32,6 +32,19 @@
       "id": "d114700f-89bc-4e1e-974b-a5b375f5d2be",
       "name": "Local webhook",
       "webhookId": "168e4a87-a49b-4cf8-bc5f-a01d4d465e72"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        800
+      ],
+      "id": "7a1d2f6e-3c4b-4e5a-9f8b-1d2c3b4a5e6f",
+      "name": "When called by the daily run"
     },
     {
       "parameters": {
@@ -323,6 +336,27 @@
         [
           {
             "node": "Store ATS companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When called by the daily run": {
+      "main": [
+        [
+          {
+            "node": "Run We Work Remotely",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Run Get on Board",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Run ATS companies",
             "type": "main",
             "index": 0
           }

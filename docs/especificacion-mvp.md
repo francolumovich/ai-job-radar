@@ -104,6 +104,7 @@ Cada etapa sigue el método de Agendo: plan → desarrollo → pruebas → cierr
 | **E4 · Entrega** | Agregar filas a la planilla sin duplicar, mail diario y programación en días hábiles. Ajustar la skill diaria para que no repita estas fuentes | Una semana corriendo sin intervención |
 | **E5 · Evaluación** | Etiquetar los 100 avisos, workflow de evaluación y comparación de modelos | Informe con métricas por modelo y elección del modelo por defecto, justificada |
 | **E6 · Presentación** | README en inglés (problema, diagrama, decisiones, resultados, límites, nota de desarrollo asistido por IA), GIF de demo, repo público y publicación en LinkedIn | Alguien externo puede levantarlo con el README |
+| **E7 · Versión autocontenida** (después del release) | Que cualquiera lo pruebe rápido y sin entregar sus cuentas: salida en un documento local, aviso local en vez de mail, perfil y preferencias propios a partir de un CV, y Google y SMTP como extras opcionales. Ver la sección 10 | Una persona que no es Franco lo levanta con un comando, carga su CV y recibe su lista sin crear cuentas ni credenciales |
 
 **v2, fuera del MVP:** clasificador y evaluaciones en un servicio en Python, despliegue en un VPS y más empresas en la lista.
 
@@ -128,3 +129,20 @@ Cada etapa sigue el método de Agendo: plan → desarrollo → pruebas → cierr
 1. Los dos modelos exactos (en E0).
 2. La lista inicial de empresas. Sale de `seguimiento-empresas.md` y de una búsqueda de empresas que contratan remoto en LATAM con Greenhouse, Lever o Ashby.
 3. El envío del mail: nodo de Gmail con OAuth de la cuenta profesional, o SMTP con contraseña de aplicación.
+
+## 10. Después del release: versión autocontenida (E7)
+
+Pedido de Franco (30/11/2026). Hoy el radar está armado para él: su stack, su ciudad, su planilla y su mail. Para que otra persona lo pruebe hace falta que funcione sin cuentas externas y que el perfil sea configurable. Mucha gente no quiere conectar sus cuentas ni compartir sus datos para probar un proyecto. El orden es: primero cerrar E4, grabar los videos y publicar el repo (E6, sin claves ni datos personales); después, esta etapa.
+
+- **Salida local:** la lista del día como documento en una carpeta del proyecto (Markdown o HTML para leer, CSV para abrir en una planilla), sin Google Sheets.
+- **Aviso sin mail:** notificación de escritorio o un servicio de avisos que no pida credenciales de correo; el mail por SMTP queda como opción.
+- **Perfil propio:**
+  - carga de un CV, del que el modelo local propone el stack y la persona confirma qué es principal y qué es secundario;
+  - un paso de preferencias: ciudad, regiones aceptadas, seniority, años, umbrales;
+  - nada de esto queda fijo en el código.
+- **Inicio rápido:** un comando que levante todo y un modo de demostración con avisos de ejemplo, para probarlo sin esperar la corrida diaria.
+- **Conectores opcionales:** Google Sheets y SMTP como extras que se activan con configuración, no como requisito.
+- **Agnóstico del dueño:**
+  - revisar lo que hoy asume el perfil de Franco, como la ciudad, el remoto desde Argentina, la rúbrica y el idioma del resumen;
+  - mover a configuración lo que todavía está en el código;
+  - la regla de seniority y de puesto puede necesitar idiomas o mercados distintos.
