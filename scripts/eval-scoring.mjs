@@ -20,7 +20,7 @@ const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
 const labelsPath = path.resolve(root, opt('labels', 'evals/labels/eval-set.v1.reference.jsonl'));
 const FROM_DB = argv.includes('--from-db');
-const PIPELINE = opt('pipeline', 'v3');
+const PIPELINE = opt('pipeline', 'v3.1');
 const runPath = FROM_DB ? null : path.resolve(root, opt('run', ''));
 const criteria = JSON.parse(fs.readFileSync(path.resolve(root, opt('criteria', 'config/criteria.local.json')), 'utf8'));
 const out = opt('out', null);
@@ -60,12 +60,13 @@ for (const [key, label] of labels) {
     const model = run.get(key);
     if (!job || !model) continue;
     finalized = finalizeExtraction(model, job);
-    pipeline = scorePosting({ eligibility: eligibilityFromSource(job.source, job.raw, job), extraction: finalized, location: job.location, title: job.title }, criteria);
+    pipeline = scorePosting({ eligibility: eligibilityFromSource(job.source, job.raw, job), extraction: finalized, location: job.location,
+      title: job.title, description: job.description }, criteria);
   }
   const goldEligibility = { decided: label.remote_eligibility !== 'unknown', modality: label.modality, remote_eligibility: label.remote_eligibility,
     eligible_from_argentina: label.eligible_from_argentina, confidence: 'high' };
   const goldLocation = label.office_cities?.length ? label.office_cities.join(', ') : job.location;
-  const gold = scorePosting({ eligibility: goldEligibility, location: goldLocation, title: job.title,
+  const gold = scorePosting({ eligibility: goldEligibility, location: goldLocation, title: job.title, description: job.description,
     role: label.is_dev_role === undefined ? undefined : label.is_dev_role ? 'dev' : 'not_dev', extraction: {
     seniority: label.seniority, years_required: label.years_required, stack: finalized.stack,
     ai_component: label.ai_component, ai_tools_required: label.ai_tools_required ?? false } }, criteria);

@@ -10,7 +10,9 @@
       "lead"
     ],
     "min_years_required": 5,
-    "non_dev_roles": true
+    "non_dev_roles": true,
+    "ai_training_work": true,
+    "internships": false
   },
   "stack": {
     "_note": "primary = used at work and defensible in an interview; secondary = used for real in a smaller scope (counts half).",

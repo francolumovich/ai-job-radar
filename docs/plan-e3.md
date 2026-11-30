@@ -152,6 +152,19 @@ El tiempo por aviso, junto con la cantidad de avisos nuevos por día (se mide co
   3. **Disparo:** el workflow se dispara por webhook local o a mano. La programación diaria y la planilla quedan para E4.
   4. **Proveedor configurable** (ADR 0005): por ahora solo Ollama. La comparación con modelos por API queda para E5.
 
+## Pipeline v3.1 — descartes que faltaban (30/11/2026)
+
+- **Entrenamiento de IA y microtareas,** como pide la skill de búsqueda: se detecta por título y descripción (`aiTrainingWork` en `lib/role-rules.mjs`).
+  - Marca 14 avisos de la base: tareas para laboratorios de IA (Toptal), revisión de cómo un LLM arregla bugs (Careerflow.ai), raters y anotadores (Welocalize) y data labeling.
+  - El único puesto real que menciona RLHF ya estaba descartado por otro motivo.
+- **Modalidad desde el título:** si la fuente no alcanza para decidir, un título que dice "Hybrid" o "presencial" lo resuelve. Arregla "React Software Engineer - Barcelona - (Hybrid)", que había llegado a revisar porque la ubicación era solo la ciudad.
+- **Pasantías:** se mantienen; Franco decidió no descartarlas.
+- **Reprocesamiento de los 1.304 avisos:**
+  - 1.233 descartados por reglas;
+  - 71 pasaron por el modelo, todos con JSON válido: 27 para postular, 15 para revisar.
+  - En los 150 etiquetados, misma decisión que la rúbrica en todos ([v1](../evals/runs/2026-11-30-workflow-v3.1-v1.md), [v2](../evals/runs/2026-11-30-workflow-v3.1-v2.md)).
+- **Queda por ver:** "Marketplace Operations & Experimentation Specialist" (Sezzle) llega a revisar. El título no nombra un puesto que la regla reconozca como "no desarrollo".
+
 ## Pasos que quedaron del plan original
 
 Todos se hicieron (pasos 2b, 3 a 5), salvo el proveedor configurable, que pasa a E5.
