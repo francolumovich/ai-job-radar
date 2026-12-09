@@ -42,6 +42,18 @@ WHERE decision IN ('apply', 'review')
   AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.source = latest.source AND d.source_job_id = latest.source_job_id AND d.channel = 'sheet')
 ORDER BY score DESC, company, title;`;
 
+// What today's runs did (Buenos Aires day), for the email footer and the "no new postings" email.
+const statsSql = `WITH day AS (SELECT date_trunc('day', now() AT TIME ZONE 'America/Argentina/Buenos_Aires') AT TIME ZONE 'America/Argentina/Buenos_Aires' AS since)
+SELECT
+  (SELECT count(*) FROM ingest_runs, day WHERE started_at >= since)::int AS source_runs,
+  (SELECT coalesce(string_agg(DISTINCT source, ', '), '') FROM ingest_runs, day WHERE started_at >= since AND status = 'error') AS source_errors,
+  (SELECT coalesce(sum(fetched), 0) FROM ingest_runs, day WHERE started_at >= since)::int AS fetched,
+  (SELECT coalesce(sum(inserted), 0) FROM ingest_runs, day WHERE started_at >= since)::int AS inserted,
+  (SELECT coalesce(sum(changed), 0) FROM ingest_runs, day WHERE started_at >= since)::int AS changed,
+  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND model = 'rules')::int AS by_rules,
+  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND model <> 'rules')::int AS by_model,
+  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND decision = 'error')::int AS model_errors;`;
+
 const sheetLinksCode = `${HEADER}
 // One item with the links already in the sheet (the busqueda-laboral skill writes in the same tab).
 const norm = (u) => String(u ?? '').trim().toLowerCase().replace(/[?#].*$/, '').replace(/\\/+$/, '');
@@ -53,13 +65,15 @@ const norm = (u) => String(u ?? '').trim().toLowerCase().replace(/[?#].*$/, '').
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
 const inSheet = new Set($('Sheet links').first().json.links);
+const st = $('Run stats').first().json;
 const MODALITY = { remote: 'Remoto', hybrid: 'Híbrido', onsite: 'Presencial', unknown: 'a confirmar' };
 const ELIGIBILITY = { argentina: 'Argentina', latam: 'LATAM', global: 'Global', other_country: 'Otro país', not_remote: 'No remoto', unknown: 'a confirmar' };
 
 const rows = [];
 const appended = [];
 const duplicates = [];
-for (const { json: p } of $input.all()) {
+// "New to deliver" always outputs data: on a day with nothing pending it is one empty item, skipped here.
+for (const { json: p } of $input.all().filter((i) => i.json.source)) {
   const key = { source: p.source, source_job_id: p.source_job_id, decision: p.decision, score: p.score };
   if (inSheet.has(norm(p.url))) { duplicates.push({ ...key, channel: 'sheet', note: 'already in the sheet' }); continue; }
   inSheet.add(norm(p.url));
@@ -86,17 +100,29 @@ const apply = appended.filter((a) => a.decision === 'apply');
 const review = appended.filter((a) => a.decision === 'review');
 const li = (a) => \`<li><a href="\${esc(a.url)}">\${esc(a.company)} — \${esc(a.title)}</a> · <b>\${a.score}</b><br>\${esc(a.summary ?? '')}\`
   + \`\${a.gaps ? \`<br><i>\${esc(a.gaps)}</i>\` : ''}\${a.flags.length ? \`<br><i>\${esc(a.flags.join(' · '))}</i>\` : ''}</li>\`;
-const html = [
+// Every run sends an email, so a day without one means the run did not happen. The footer says what the run did.
+const run = st.source_runs
+  ? \`Corrida de hoy: \${st.fetched} avisos leídos de \${st.source_runs} fuentes (\${st.inserted} nuevos, \${st.changed} editados); \`
+    + \`\${st.by_rules} descartados por reglas y \${st.by_model} procesados por el modelo\${st.model_errors ? \` (\${st.model_errors} con error, se reintentan en la próxima corrida)\` : ''}.\`
+    + \`\${st.source_errors ? \` Fuentes con error: \${esc(st.source_errors)}.\` : ''}\`
+  : 'Hoy no hubo ingesta: revisá la corrida en n8n.';
+const repeated = duplicates.length ? \` \${duplicates.length} ya estaban en la hoja y no se repitieron.\` : '';
+const footer = \`<p style="color:#666">\${run}\${repeated}</p>\`;
+const html = appended.length ? [
   \`<p>ai-job-radar, \${today}: \${apply.length} para postular y \${review.length} para revisar. Ya están en la hoja Oportunidades.</p>\`,
   apply.length ? \`<h3>Para postular</h3><ol>\${apply.map(li).join('')}</ol>\` : '',
   review.length ? \`<h3>Para revisar</h3><ul>\${review.map((a) => \`<li><a href="\${esc(a.url)}">\${esc(a.company)} — \${esc(a.title)}</a> · \${a.score}</li>\`).join('')}</ul>\` : '',
-].join('\\n');
+  footer,
+].join('\\n') : \`<p>ai-job-radar, \${today}: no hay avisos nuevos para postular ni para revisar. No se agregó nada a la hoja.</p>\\n\${footer}\`;
+const subject = appended.length
+  ? \`Radar: \${apply.length} para postular, \${review.length} para revisar (\${today})\`
+  : \`Radar: no hay avisos nuevos (\${today})\`;
 return [{ json: {
   rows,
   sheet_deliveries: appended.map(({ source, source_job_id, decision, score }) => ({ source, source_job_id, decision, score, channel: 'sheet', note: null })),
   email_deliveries: appended.map(({ source, source_job_id, decision, score }) => ({ source, source_job_id, decision, score, channel: 'email', note: null })),
   duplicates,
-  email: { count: appended.length, subject: \`Radar: \${apply.length} para postular, \${review.length} para revisar (\${today})\`, html },
+  email: { count: appended.length, subject, html },
 } }];
 `;
 
@@ -104,7 +130,7 @@ const pick = (expr, guard) => `${HEADER}\nconst b = $('Build delivery').first().
 const sheetRowsCode = pick('', "return b.rows.map((r) => ({ json: r }));");
 const sheetDeliveriesCode = pick('', 'return b.sheet_deliveries.length ? [{ json: { rows: b.sheet_deliveries } }] : [];');
 const duplicatesCode = pick('', 'return b.duplicates.length ? [{ json: { rows: b.duplicates } }] : [];');
-const emailCode = pick('', 'return b.email.count ? [{ json: b.email }] : [];');
+const emailCode = pick('', 'return [{ json: b.email }];');
 const emailDeliveriesCode = pick('', 'return b.email_deliveries.length ? [{ json: { rows: b.email_deliveries } }] : [];');
 
 export function buildDeliveryWorkflow() {
@@ -128,30 +154,34 @@ export function buildDeliveryWorkflow() {
       type: 'n8n-nodes-base.googleSheets', typeVersion: 4.7, position: [720, 200], id: id(W, 'Read sheet'), name: 'Read sheet',
       credentials: SHEETS, alwaysOutputData: true },
     code('Sheet links', sheetLinksCode, 960, 200),
+    { parameters: { operation: 'executeQuery', query: statsSql, options: { queryReplacement: `={{ ['${PIPELINE_VERSION}'] }}` } },
+      type: 'n8n-nodes-base.postgres', typeVersion: 2.6, position: [1200, 200], id: id(W, 'Run stats'), name: 'Run stats', credentials: PG },
+    // alwaysOutputData: on a day with nothing to deliver the flow still reaches the email.
     { parameters: { operation: 'executeQuery', query: pendingSql, options: { queryReplacement: `={{ ['${PIPELINE_VERSION}'] }}` } },
-      type: 'n8n-nodes-base.postgres', typeVersion: 2.6, position: [1200, 200], id: id(W, 'New to deliver'), name: 'New to deliver', credentials: PG },
-    code('Build delivery', buildCode, 1440, 200),
-    code('Sheet rows', sheetRowsCode, 1680, 0),
+      type: 'n8n-nodes-base.postgres', typeVersion: 2.6, position: [1440, 200], id: id(W, 'New to deliver'), name: 'New to deliver', credentials: PG,
+      alwaysOutputData: true },
+    code('Build delivery', buildCode, 1680, 200),
+    code('Sheet rows', sheetRowsCode, 1920, 0),
     { parameters: { authentication: 'oAuth2', operation: 'append', documentId: doc, sheetName: tab,
       columns: { mappingMode: 'autoMapInputData', value: {}, matchingColumns: [], schema: [] }, options: {} },
-      type: 'n8n-nodes-base.googleSheets', typeVersion: 4.7, position: [1920, 0], id: id(W, 'Append to sheet'), name: 'Append to sheet', credentials: SHEETS },
-    code('Sheet deliveries', sheetDeliveriesCode, 2160, 0),
-    record('Record sheet deliveries', 2400, 0),
-    code('Already in the sheet', duplicatesCode, 1680, 200),
-    record('Record duplicates', 1920, 200),
-    code('Email content', emailCode, 1680, 400),
+      type: 'n8n-nodes-base.googleSheets', typeVersion: 4.7, position: [2160, 0], id: id(W, 'Append to sheet'), name: 'Append to sheet', credentials: SHEETS },
+    code('Sheet deliveries', sheetDeliveriesCode, 2400, 0),
+    record('Record sheet deliveries', 2640, 0),
+    code('Already in the sheet', duplicatesCode, 1920, 200),
+    record('Record duplicates', 2160, 200),
+    code('Email content', emailCode, 1920, 400),
     { parameters: { fromEmail: "={{ $('Parse criteria').first().json.data.delivery.email_to }}",
       toEmail: "={{ $('Parse criteria').first().json.data.delivery.email_to }}", subject: '={{ $json.subject }}',
       emailFormat: 'html', html: '={{ $json.html }}', options: {} },
-      type: 'n8n-nodes-base.emailSend', typeVersion: 2.1, position: [1920, 400], id: id(W, 'Send email'), name: 'Send email', credentials: SMTP },
-    code('Email deliveries', emailDeliveriesCode, 2160, 400),
-    record('Record email deliveries', 2400, 400),
+      type: 'n8n-nodes-base.emailSend', typeVersion: 2.1, position: [2160, 400], id: id(W, 'Send email'), name: 'Send email', credentials: SMTP },
+    code('Email deliveries', emailDeliveriesCode, 2400, 400),
+    record('Record email deliveries', 2640, 400),
   ];
   const link = (...to) => ({ main: [to.map((node) => ({ node, type: 'main', index: 0 }))] });
   return {
     id: 'DeliverNewJobs01',
     name: 'Deliver new jobs',
-    description: 'Stage 4: adds the new apply/review postings to the tracker sheet without repeating links, emails a summary when there is something new, and records each delivery. Generated by scripts/build-delivery-workflows.mjs.',
+    description: 'Stage 4: adds the new apply/review postings to the tracker sheet without repeating links, emails a summary every run (a short "no new postings" note with the run stats when there is nothing new), and records each delivery. Generated by scripts/build-delivery-workflows.mjs.',
     active: false,
     isArchived: false,
     nodes,
@@ -162,7 +192,8 @@ export function buildDeliveryWorkflow() {
       'Read criteria': link('Parse criteria'),
       'Parse criteria': link('Read sheet'),
       'Read sheet': link('Sheet links'),
-      'Sheet links': link('New to deliver'),
+      'Sheet links': link('Run stats'),
+      'Run stats': link('New to deliver'),
       'New to deliver': link('Build delivery'),
       'Build delivery': link('Sheet rows', 'Already in the sheet', 'Email content'),
       'Sheet rows': link('Append to sheet'),
