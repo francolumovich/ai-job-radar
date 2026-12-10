@@ -1,0 +1,206 @@
+{
+  "created": "2026-12-09T16:22:38.074Z",
+  "rule": "first 50 by md5(source/source_job_id/holdout-v3) among postings with raw_payload that reached the model in pipeline v3.1 (an extraction with model <> rules) as of 2026-12-09, excluding evals/eval-set.v1.json and v2. Frozen before any tuning: model outputs on these postings are not looked at until the final E5 measurement.",
+  "jobs": [
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "fe8ccd40-5fcb-4bd1-bc40-3d145d35121c"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "8054164003"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "dataops-engineer-bc-tecnologia-remote"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "7849452003"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-semi-senior-automatizaciones-e-integraciones-iboost-social-remote"
+    },
+    {
+      "source": "ashby:latamcent",
+      "source_job_id": "648e1e69-7717-4e7f-8dd2-f4f78b4aa09a"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "full-stack-developer-blueworks-crm-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "fullstack-developer-gcp-ingles-avanzado-tcit-remote"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/oneimaging-cloud-systems-administrator"
+    },
+    {
+      "source": "lever:ryzlabs",
+      "source_job_id": "6552a869-7f1f-4281-b598-503bddb3d0be"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "software-engineer-mlstacksolutions-remote"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/databricks-solutions-architect-banking-and-capital-markets-fins"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "88890cf1-24c5-40a1-9d5d-b6b99b208c1f"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-a-fullstack-con-ia-bc-tecnologia-remote"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "225dd840-3938-4fe4-84cd-cca280efafc2"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/maven-clinic-resolution-response-specialist"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "6110231003"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/ritual-software-engineer-intern"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "d3549511-b90d-4a7c-9071-99220fd93897"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "6668066003"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-a-full-stack-jr-bc-tecnologia-remote"
+    },
+    {
+      "source": "lever:despegar",
+      "source_job_id": "c89f8b87-54d2-429b-96c6-bf6dad30c327"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-a-full-stack-remote-argentina-lira-development-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "wordpress-content-publishing-specialist-junior-front-end-d-josh-brown-consulting-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-a-full-stack-bc-tecnologia-remote-6f97"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "6d3b6e08-97ec-4eda-b3ad-bbf5fd955840"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "d9d53a94-8f74-49b3-9e16-8c6b3672b995"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "6668065003"
+    },
+    {
+      "source": "ashby:latamcent",
+      "source_job_id": "13530e36-24d7-4c62-9b02-3cc2963d4a23"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/snowflake-solution-engineer"
+    },
+    {
+      "source": "greenhouse:gitlab",
+      "source_job_id": "8943104002"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-net-framework-web-forms-latam-qulane-remote-1993"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/karat-software-engineer-interviewer"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/ritual-tee-specialist"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/databricks-solutions-architect-communications-media-entertainment-and-games"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "3e3e2a44-5a96-4683-82d3-96162f312f78"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "full-stack-developer-aws-bc-tecnologia-remote"
+    },
+    {
+      "source": "weworkremotely",
+      "source_job_id": "https://weworkremotely.com/remote-jobs/databricks-solutions-architect-digital-native-business-geo"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "2ea95678-fe02-4fb6-b85c-b25d8cba46b8"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "developer-platform-engineer-latam-bc-tecnologia-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "backend-developer-python-django-hedgeapple-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "software-developer-java-remote-val-esway-consulting-llc-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "backend-engineer-python-fren-one-remote"
+    },
+    {
+      "source": "greenhouse:sezzle",
+      "source_job_id": "8012047003"
+    },
+    {
+      "source": "lever:ryzlabs",
+      "source_job_id": "8660eb6d-8f82-4602-8e04-de8cd3a4fd44"
+    },
+    {
+      "source": "lever:ryzlabs",
+      "source_job_id": "b09a02d8-d895-4133-8e87-b422dc124ef1"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "administrador-oracle-middleware-ssr-latam-bc-tecnologia-remote"
+    },
+    {
+      "source": "ashby:kraken.com",
+      "source_job_id": "decc0dbd-51f7-4fee-9635-130211623f07"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "desarrollador-a-full-stack-angular-node-js-semi-senior-bc-tecnologia-remote"
+    },
+    {
+      "source": "getonboard",
+      "source_job_id": "golang-backend-developer-latam-remoto-proyecto-bc-tecnologia-remote"
+    }
+  ]
+}
