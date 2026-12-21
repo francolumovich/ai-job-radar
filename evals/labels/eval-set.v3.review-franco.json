@@ -1,0 +1,173 @@
+{
+  "reviewer": "franco",
+  "date": "2026-12-21",
+  "source": "Google Sheet 'ai-job-radar — revisión de etiquetas v3 (validación final)', tab Revisión, columns O to W",
+  "note": "Sample review: the 25 postings with low confidence in either part plus 10 high-confidence ones chosen by hash. Location and content were reviewed together in one sheet; this file holds the location fields. 17 postings were no longer online and were reviewed against the copy saved on 9/12/2026. Fields not present mean the reviewer agreed. Comments are paraphrased without quoting the postings.",
+  "rows": [
+    {
+      "key": "ashby:kraken.com/fe8ccd40-5fcb-4bd1-bc40-3d145d35121c",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "greenhouse:sezzle/8054164003",
+      "reviewed": true
+    },
+    {
+      "key": "getonboard/dataops-engineer-bc-tecnologia-remote",
+      "reviewed": true
+    },
+    {
+      "key": "greenhouse:sezzle/7849452003",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "getonboard/desarrollador-semi-senior-automatizaciones-e-integraciones-iboost-social-remote",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "ashby:latamcent/648e1e69-7717-4e7f-8dd2-f4f78b4aa09a",
+      "reviewed": true
+    },
+    {
+      "key": "getonboard/full-stack-developer-blueworks-crm-remote",
+      "reviewed": true
+    },
+    {
+      "key": "getonboard/fullstack-developer-gcp-ingles-avanzado-tcit-remote",
+      "reviewed": true
+    },
+    {
+      "key": "weworkremotely/https://weworkremotely.com/remote-jobs/oneimaging-cloud-systems-administrator",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "lever:ryzlabs/6552a869-7f1f-4281-b598-503bddb3d0be",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "getonboard/software-engineer-mlstacksolutions-remote",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "weworkremotely/https://weworkremotely.com/remote-jobs/databricks-solutions-architect-banking-and-capital-markets-fins",
+      "reviewed": true
+    },
+    {
+      "key": "ashby:kraken.com/88890cf1-24c5-40a1-9d5d-b6b99b208c1f",
+      "reviewed": true
+    },
+    {
+      "key": "getonboard/desarrollador-a-fullstack-con-ia-bc-tecnologia-remote",
+      "reviewed": true
+    },
+    {
+      "key": "ashby:kraken.com/225dd840-3938-4fe4-84cd-cca280efafc2",
+      "reviewed": true
+    },
+    {
+      "key": "weworkremotely/https://weworkremotely.com/remote-jobs/maven-clinic-resolution-response-specialist",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "greenhouse:sezzle/6110231003",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "lever:despegar/c89f8b87-54d2-429b-96c6-bf6dad30c327",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "getonboard/wordpress-content-publishing-specialist-junior-front-end-d-josh-brown-consulting-remote",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "getonboard/desarrollador-a-full-stack-bc-tecnologia-remote-6f97",
+      "reviewed": true
+    },
+    {
+      "key": "ashby:kraken.com/6d3b6e08-97ec-4eda-b3ad-bbf5fd955840",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "weworkremotely/https://weworkremotely.com/remote-jobs/snowflake-solution-engineer",
+      "reviewed": true
+    },
+    {
+      "key": "greenhouse:gitlab/8943104002",
+      "reviewed": true
+    },
+    {
+      "key": "getonboard/desarrollador-net-framework-web-forms-latam-qulane-remote-1993",
+      "reviewed": true
+    },
+    {
+      "key": "weworkremotely/https://weworkremotely.com/remote-jobs/karat-software-engineer-interviewer",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "weworkremotely/https://weworkremotely.com/remote-jobs/databricks-solutions-architect-communications-media-entertainment-and-games",
+      "reviewed": true
+    },
+    {
+      "key": "getonboard/full-stack-developer-aws-bc-tecnologia-remote",
+      "reviewed": true
+    },
+    {
+      "key": "weworkremotely/https://weworkremotely.com/remote-jobs/databricks-solutions-architect-digital-native-business-geo",
+      "reviewed": true
+    },
+    {
+      "key": "getonboard/software-developer-java-remote-val-esway-consulting-llc-remote",
+      "reviewed": true
+    },
+    {
+      "key": "getonboard/backend-engineer-python-fren-one-remote",
+      "reviewed": true
+    },
+    {
+      "key": "greenhouse:sezzle/8012047003",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "getonboard/administrador-oracle-middleware-ssr-latam-bc-tecnologia-remote",
+      "reviewed": true,
+      "modality": "hybrid",
+      "not_applied": {
+        "modality": "El 21/12/2026 Franco decidió dejar remotos los 9 avisos de BC Tecnología del set. El párrafo sobre modalidad híbrida en Las Condes es institucional y se repite igual en todos; el campo de Get on Board dice fully_remote y varios títulos piden LATAM. Ante la duda, se prefiere un falso positivo a un falso negativo."
+      },
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea. Propuso híbrido por el párrafo de la empresa sobre modalidad híbrida en Las Condes."
+    },
+    {
+      "key": "ashby:kraken.com/decc0dbd-51f7-4fee-9635-130211623f07",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "getonboard/desarrollador-a-full-stack-angular-node-js-semi-senior-bc-tecnologia-remote",
+      "reviewed": true,
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea."
+    },
+    {
+      "key": "getonboard/golang-backend-developer-latam-remoto-proyecto-bc-tecnologia-remote",
+      "reviewed": true,
+      "modality": "hybrid",
+      "not_applied": {
+        "modality": "El 21/12/2026 Franco decidió dejar remotos los 9 avisos de BC Tecnología del set. El párrafo sobre modalidad híbrida en Las Condes es institucional y se repite igual en todos; el campo de Get on Board dice fully_remote y varios títulos piden LATAM. Ante la duda, se prefiere un falso positivo a un falso negativo."
+      },
+      "comment": "Revisado contra la copia guardada el 9/12/2026: el aviso ya no estaba en línea. Propuso híbrido por el párrafo de la empresa sobre modalidad híbrida en Las Condes."
+    }
+  ]
+}

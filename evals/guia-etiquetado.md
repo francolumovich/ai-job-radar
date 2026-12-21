@@ -32,6 +32,8 @@ Las etiquetas son el **dato de referencia** contra el que se mide cada combinaci
 
 Los campos estructurados de la fuente valen como dato del aviso. Por ejemplo, en Get on Board `remote_modality: remote_local` con `countries: [Chile]` es remoto limitado a Chile, y en We Work Remotely `region: "Anywhere in the World"` es global, salvo que el texto lo contradiga. Si el texto contradice el campo estructurado, manda el texto y se anota en `notes`.
 
+El texto institucional de la empresa (beneficios, "quiénes somos") tampoco define la modalidad de un puesto, igual que no define `ai_component`. Si solo ese texto habla de modalidad híbrida u oficina, y el aviso y sus campos dicen remoto, es `remote`. Ante la duda se elige la etiqueta que no descarta el aviso: un falso positivo cuesta una lectura; un falso negativo, una oportunidad perdida (decisión de Franco, 21/12/2026).
+
 ## Quién etiqueta
 
 - **v1, `claude-opus-5-5`, 25/11/2026:** primera pasada completa sobre los 100 avisos.
@@ -44,4 +46,8 @@ Los campos estructurados de la fuente valen como dato del aviso. Por ejemplo, en
 - **Contenido del v2** (`labels/eval-set.v2.content.claude-opus-5-5.json`, 28/11/2026): seniority, años, IA, herramientas de IA y desarrollo. Franco revisó los 50 el 29/11 y corrigió 3 de `is_dev_role`. Su criterio: un puesto técnico que pide trabajo práctico de ingeniería (APIs, CI/CD, migraciones, bases de datos) cuenta como desarrollo aunque no sea de producto. En el v1 hay casos parecidos marcados como `false` (servicios profesionales de GitLab); falta decidir si se alinean.
 - **Set de validación final v3** (`eval-set.v3.json`, 9/12/2026): 50 avisos que **llegaron al modelo** en el pipeline v3.1 y no están en v1 ni v2, elegidos con semilla `holdout-v3`. Por fuente: 19 de Get on Board, 11 de Ashby, 9 de We Work Remotely, 7 de Greenhouse y 4 de Lever. `claude-opus-5-5` etiquetó ubicación (`labels/eval-set.v3.claude-opus-5-5.jsonl`) y contenido (`labels/eval-set.v3.content.claude-opus-5-5.json`) sin mirar salidas de modelos. Se congela: nadie mira las salidas de los modelos sobre el v3 hasta la medición final de E5.
   - Criterios aplicados, iguales a los del v1 y el v2: grados como "II" o "L5" no son un nivel declarado; el nivel de Get on Board vale como dato del aviso; los preventas técnicos (solutions engineer o architect) no son desarrollo, y posicionar una plataforma de datos e IA no es `ai_component`.
-  - 25 avisos tienen confianza baja en ubicación o contenido. Revisión de Franco pendiente, en un Google Sheet: esos 25 y 10 de confianza alta.
+  - 25 avisos tienen confianza baja en ubicación o contenido.
+- **Revisión de Franco del v3, 21/12/2026** (`labels/eval-set.v3.review-franco.json` y `labels/eval-set.v3.review-franco-content.json`): 35 avisos, los 25 de confianza baja y 10 de alta, en el Google Sheet "ai-job-radar — revisión de etiquetas v3 (validación final)".
+  - 17 ya no estaban en línea y se revisaron contra la copia guardada el 9/12 (`data/eval/v3-review-17.html`, fuera de git).
+  - Propuso 2 correcciones, que no se aplicaron: pasar a híbrido dos avisos de BC Tecnología por un párrafo sobre modalidad híbrida en Las Condes. El mismo párrafo está en los 9 avisos de esa consultora del set, y en los 9 el campo de Get on Board dice `fully_remote`. Franco decidió dejar los 9 remotos; de ahí sale la regla del texto institucional para la modalidad.
+  - Referencia: `labels/eval-set.v3.reference.jsonl`. **Congelado el 21/12/2026.**

@@ -54,6 +54,7 @@ Elegir con datos el modelo de extracción por defecto. Se compara el `qwen3:4b` 
    - `eval-all.mjs` da, por modelo: aciertos por campo (solo y con reglas), decisiones contra la rúbrica, tiempo y costo por aviso, y obediencia a la inyección.
 5. **Componente de IA.**
    - Analizar los errores en el v1: qué tienen en común los marcados de más.
+   - Sumar al análisis los errores vistos en producción (sección de abajo). No son de ningún set, así que mirarlos no contamina v2 ni v3.
    - Proponer el cambio (criterio, prompt v4 o una regla de evidencia) y medirlo una vez en v2 y v3.
    - Si mejora, sube `PIPELINE_VERSION`. Si no, queda documentado como límite.
 6. **Pendiente de calidad de E3.** Medir en el v3 si siguen las contradicciones entre modalidad y elegibilidad (12 de 100 en E3). Hoy la elegibilidad la deciden mayormente las reglas, así que es probable que ya no aparezcan.
@@ -72,7 +73,7 @@ Elegir con datos el modelo de extracción por defecto. Se compara el `qwen3:4b` 
 
 - **La corrida diaria sigue igual** durante E5. Los cambios del pipeline se publican solo al cerrar un paso con evidencia.
 - **Modelos más grandes en local:** el 8B ya se midió y la GPU de 6 GB no da para más.
-- **README, videos y repo público:** son E6.
+- **README final, videos y GIF:** son E6. El repo se publicó antes, el 10/12/2026, con un README de MVP, porque el post de LinkedIn lo había prometido al cerrar la semana de prueba (decisión de Franco).
 
 ## Avance
 
@@ -89,5 +90,23 @@ Elegir con datos el modelo de extracción por defecto. Se compara el `qwen3:4b` 
   - preventas técnicos de plataformas de datos e IA;
   - herramientas de IA pedidas solo en el texto institucional;
   - grados como "II" en lugar de un nivel.
-- **Falta:** la revisión de Franco de los 25 avisos de confianza baja y 10 de alta. Está en el Google Sheet "ai-job-radar — revisión de etiquetas v3 (validación final)". La pestaña Revisión tiene una columna amarilla de corrección por campo, y la pestaña Cómo revisar explica los criterios. Con la revisión cargada se escribe `evals/labels/eval-set.v3.review-franco.json`, se genera la referencia con `node scripts/eval-merge-labels.mjs --set v3` y se congela el set.
+- **Revisión de Franco (21/12/2026):** los 35 avisos de la muestra, 25 de confianza baja y 10 de alta. 17 ya no estaban en línea y los revisó contra la copia guardada el 9/12, con una página local armada para eso (`data/eval/v3-review-17.html`, fuera de git).
+  - No corrigió ninguna etiqueta de contenido.
+  - Propuso pasar a híbrido dos avisos de BC Tecnología por un párrafo institucional sobre Las Condes. Como el mismo párrafo está en los 9 avisos de esa consultora del set y Get on Board los marca `fully_remote`, decidió dejarlos remotos: ante la duda, mejor un falso positivo que un falso negativo. Quedó como regla en la guía de etiquetado.
+- **Referencia:** `evals/labels/eval-set.v3.reference.jsonl`, generada con `node scripts/eval-merge-labels.mjs --set v3`. 50 avisos, 35 revisados, 0 cambios, 2 correcciones registradas sin aplicar.
+- **Congelado el 21/12/2026.** Desde acá nadie mira las salidas de los modelos sobre el v3 hasta la medición final del paso 4.
+
+## Errores vistos en producción
+
+Casos que llegaron a la planilla o al mail y no debían. Se guardan solo la fuente y el id del aviso, nunca su texto.
+
+| Fecha | Aviso | Qué decidió el radar | Qué es | Por qué falló |
+|---|---|---|---|---|
+| 15/12/2026 | `ashby:latamcent/155ee526-377d-45bd-8c07-6a5481602321` (AI Content Engineer) | Postular, puntaje 7 (IA 3, años 2, remoto 1, salario 1) | Marketing: contenido y AEO para un cliente de LatamCent. Pide 2 años o más en contenido, SEO o marketing y reporta a la Head of Marketing | Las reglas de rol no lo descartaron porque el título dice "Engineer". El modelo marcó `ai_component` citando solo el título, sin una tarea que construya IA |
+
+**Patrón:** puestos de marketing o contenido con "Engineer" en el título. El set v3 tiene un caso parecido (Kraken, SEO/AEO Specialist), etiquetado como no desarrollo.
+
+**Qué revisar en el paso 5:**
+- si las reglas de rol pueden mirar el área a la que reporta el puesto o los requisitos de experiencia (contenido, SEO, marketing), además del título;
+- que una cita de evidencia que es solo el título no alcance para `ai_component`.
 
