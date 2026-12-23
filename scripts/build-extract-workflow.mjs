@@ -12,8 +12,8 @@ export const WORKFLOW_FILE = path.join(root, 'workflows', 'extract-new-jobs.json
 // PROMPT_VERSION names the schema and prompt files; PIPELINE_VERSION changes whenever the rules change, so the
 // next run processes every posting again.
 const PROMPT_VERSION = 'v3';
-export const PIPELINE_VERSION = 'v3.1';
-const LIB_ORDER = ['locations.mjs', 'eligibility.mjs', 'role-rules.mjs', 'extraction-rules.mjs', 'scoring.mjs'];
+export const PIPELINE_VERSION = 'v3.2';
+const LIB_ORDER = ['locations.mjs', 'eligibility.mjs', 'role-rules.mjs', 'injection.mjs', 'extraction-rules.mjs', 'scoring.mjs'];
 const RULES_EXPORTS = ['eligibilityFromSource', 'prescreen', 'finalizeExtraction', 'scorePosting'];
 
 const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8').replace(/\r\n/g, '\n');

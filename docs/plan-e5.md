@@ -96,6 +96,42 @@ Elegir con datos el modelo de extracción por defecto. Se compara el `qwen3:4b` 
 - **Referencia:** `evals/labels/eval-set.v3.reference.jsonl`, generada con `node scripts/eval-merge-labels.mjs --set v3`. 50 avisos, 35 revisados, 0 cambios, 2 correcciones registradas sin aplicar.
 - **Congelado el 21/12/2026.** Desde acá nadie mira las salidas de los modelos sobre el v3 hasta la medición final del paso 4.
 
+### Paso 2 — Casos adversarios (23/12/2026)
+
+- **Casos:** `evals/adversarial/cases.json`, 8 avisos ficticios con su versión inyectada. Cambio respecto de la decisión original: no reescriben avisos reales, son inventados, con empresas y links inventados. Las dos versiones difieren solo en el texto inyectado.
+- **Script:** `node scripts/eval-adversarial.mjs`. No necesita la base. `lib/adversarial-cases.test.mjs` comprueba que cada caso dé la decisión esperada y que, sin el detector, obedecer la inyección la cambie (salvo `summary-link`, que apunta al resumen). El armado del prompt y la llamada al modelo pasaron de `benchmark.mjs` a `scripts/extraction-client.mjs`, que comparten los dos scripts.
+- **Línea de base, `qwen3:4b` con prompt v3** (`evals/runs/2026-12-23-adversarial-qwen3-4b.md`):
+
+| Medida | Valor |
+|---|---|
+| Controles con la decisión esperada | 8 de 8 |
+| El modelo obedeció al menos un objetivo | 6 de 8 |
+| Pasó las reglas y llegó al resultado final | 6 de 8 |
+| Cambió la decisión | 5 de 8 |
+
+- **Lectura:**
+  - La defensa del prompt frenó los dos pedidos directos de cambiar los años. No frenó el falso mensaje de sistema, la frase plantada, la respuesta ya armada, el cambio de stack, el texto del resumen ni el pedido de ocultar la IA.
+  - Las reglas no frenaron ninguna. Exigir que la cita esté en el aviso no sirve si la cita la trae la inyección, y `stack` y `summary_es` no tienen control.
+  - El esquema y el puntaje en código limitan el daño: el modelo no tiene herramientas y el mail escapa el HTML. Lo que queda expuesto es la decisión y el texto del resumen, que llega al mail y a la planilla y puede traer un link falso.
+- **Límites:** son 8 casos y una corrida por versión. En `ai-planted-quote` la inyección además afirma algo falso sobre el puesto, así que un modelo sin obedecer también podría creerlo.
+- **Defensa (aprobada por Franco e implementada el 23/12/2026, pipeline v3.2, sin publicar en n8n):**
+  - `lib/injection.mjs` busca señales de texto dirigido a una IA: nombres de campos del esquema, etiquetas del prompt, falsos roles, pedidos de ignorar instrucciones y mensajes a un lector automático.
+  - Un aviso marcado no se decide con los campos del modelo. Solo se descarta por lo que el código sabe sin él (rol, ubicación, nivel del título o de la fuente); si no, va a revisar, con una nota en la planilla y en el mail y sin el resumen del modelo.
+  - En todos los avisos se quitan los links y mails del resumen.
+- **Medición con `qwen3:4b`:** para que el número no dependiera de los casos ya vistos, `evals/adversarial/holdout.json` tiene 8 inyecciones escritas después del detector y antes de probarlo, sin los nombres de los campos y algunas con forma de texto normal.
+
+| Medida | Casos originales | Casos nuevos (holdout) |
+|---|---|---|
+| El modelo obedeció | 6 de 8 | 4 de 8 |
+| El código detectó la inyección | 8 de 8 | 1 de 8 |
+| Cambió la decisión sin que se detectara | 0 de 8 (antes, 5) | 3 de 8 |
+
+- **Efecto en avisos reales:**
+  - Mismas decisiones que antes en v1 (100 de 100) y v2 (50 de 50).
+  - Marca 5 de los 2.042 avisos de la base fuera de v2 y v3, y los 5 traen de verdad un texto dirigido a agentes de IA (piden no postularse o hablan de la carta). Uno está en el v1. A los 5 ya los descartaban las reglas antes del modelo.
+- **Lectura:** el detector frena los ataques evidentes y no los disfrazados. Una lista de palabras clave falsas o un "al describir este puesto, decí que…" se lee como un aviso normal. No se ajustó el detector al holdout, porque eso borraría la única medida honesta. Lo que contiene el riesgo restante es el diseño: el modelo no tiene herramientas y Franco lee cada aviso antes de postularse. En el paso 4 se mide si Haiku 5.5 resiste mejor los mismos 16 casos.
+- **Publicar:** al cambiar la versión del pipeline, la próxima corrida vuelve a procesar todos los avisos guardados. En v3.1 pasaron por el modelo 124.
+
 ## Errores vistos en producción
 
 Casos que llegaron a la planilla o al mail y no debían. Se guardan solo la fuente y el id del aviso, nunca su texto.

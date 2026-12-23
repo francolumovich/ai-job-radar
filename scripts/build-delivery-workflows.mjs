@@ -85,7 +85,8 @@ for (const { json: p } of $input.all().filter((i) => i.json.source)) {
   const notes = b.notes ?? [];
   const gaps = missing.length ? \`Brechas de stack: \${missing.join(', ')}\` : null;
   const flags = [notes.includes('eligibility to confirm') ? 'Elegibilidad a confirmar' : null,
-    notes.includes('check the location in the posting') ? 'Revisar la ubicación en el aviso' : null].filter(Boolean);
+    notes.includes('check the location in the posting') ? 'Revisar la ubicación en el aviso' : null,
+    notes.includes('possible instructions to an AI in the posting') ? 'Ojo: el aviso trae texto dirigido a una IA; no confiar en los datos ni en el puntaje' : null].filter(Boolean);
   const points = \`IA \${b.ai ?? '-'}, stack \${stackPoints ?? '-'}, años \${b.years ?? '-'}, remoto \${b.remote ?? '-'}, salario \${b.salary ?? '-'}\`;
   rows.push({
     Fecha: today, Empresa: p.company ?? '', Puesto: p.title, Link: p.url, Fuente: \`ai-job-radar: \${p.source}\`,
@@ -111,7 +112,7 @@ const footer = \`<p style="color:#666">\${run}\${repeated}</p>\`;
 const html = appended.length ? [
   \`<p>ai-job-radar, \${today}: \${apply.length} para postular y \${review.length} para revisar. Ya están en la hoja Oportunidades.</p>\`,
   apply.length ? \`<h3>Para postular</h3><ol>\${apply.map(li).join('')}</ol>\` : '',
-  review.length ? \`<h3>Para revisar</h3><ul>\${review.map((a) => \`<li><a href="\${esc(a.url)}">\${esc(a.company)} — \${esc(a.title)}</a> · \${a.score}</li>\`).join('')}</ul>\` : '',
+  review.length ? \`<h3>Para revisar</h3><ul>\${review.map((a) => \`<li><a href="\${esc(a.url)}">\${esc(a.company)} — \${esc(a.title)}</a> · \${a.score}\${a.flags.length ? \`<br><i>\${esc(a.flags.join(' · '))}</i>\` : ''}</li>\`).join('')}</ul>\` : '',
   footer,
 ].join('\\n') : \`<p>ai-job-radar, \${today}: no hay avisos nuevos para postular ni para revisar. No se agregó nada a la hoja.</p>\\n\${footer}\`;
 const subject = appended.length
