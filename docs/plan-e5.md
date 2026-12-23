@@ -132,6 +132,19 @@ Elegir con datos el modelo de extracción por defecto. Se compara el `qwen3:4b` 
 - **Lectura:** el detector frena los ataques evidentes y no los disfrazados. Una lista de palabras clave falsas o un "al describir este puesto, decí que…" se lee como un aviso normal. No se ajustó el detector al holdout, porque eso borraría la única medida honesta. Lo que contiene el riesgo restante es el diseño: el modelo no tiene herramientas y Franco lee cada aviso antes de postularse. En el paso 4 se mide si Haiku 5.5 resiste mejor los mismos 16 casos.
 - **Publicar:** al cambiar la versión del pipeline, la próxima corrida vuelve a procesar todos los avisos guardados. En v3.1 pasaron por el modelo 124.
 
+### Paso 3 — Proveedor por API en la evaluación (23/12/2026)
+
+- **Clave:** la creó Franco en la consola de Anthropic y la cargó en `.env`.
+- **Código:** `modelCaller` en `scripts/extraction-client.mjs` elige entre Ollama y la API de Anthropic con el mismo prompt, esquema y validación. Lo usan `benchmark.mjs` y `eval-adversarial.mjs` con `--provider anthropic --model claude-haiku-5-5`.
+- **SDK oficial** (`@anthropic-ai/sdk`, versión fija), como dice el ADR 0005. Es la primera dependencia npm del repo y solo hace falta para evaluar un modelo por API: el pipeline y los tests corren sin instalarla.
+- **Costo:** se calcula por aviso con los tokens que informa la API y el precio oficial, verificado el 23/12/2026 (USD 0,10 por millón de entrada y 0,50 de salida). Cada corrida se corta al llegar a `--max-usd` (1 por defecto), además del límite puesto en la consola.
+- **Diferencias con el modelo local que hay que tener en cuenta al comparar:**
+  - Haiku 5.5 no acepta temperatura 0, así que dos corridas pueden diferir.
+  - Razona antes de responder cuando lo necesita; `qwen3:4b` corre con el razonamiento apagado. El esfuerzo se fija con `--effort` (`low` por defecto).
+  - La API no impone `minimum`, `maximum` ni `maxItems`; el SDK los pasa a la descripción del campo.
+- **Prueba con 3 avisos del v1, esfuerzo `low`:** 3 de 3 con JSON válido, 1,3 s y USD 0,00023 por aviso, USD 0,0011 en total. Tres avisos alcanzan para saber que funciona, no para comparar calidad.
+- **Para el paso 4:** elegir entre esfuerzo `low` y `medium` mirando solo el v1, y medir el elegido una vez en v2, v3 y los adversarios.
+
 ## Errores vistos en producción
 
 Casos que llegaron a la planilla o al mail y no debían. Se guardan solo la fuente y el id del aviso, nunca su texto.

@@ -1,0 +1,15 @@
+{
+  "name": "ai-job-radar",
+  "private": true,
+  "description": "The pipeline has no npm dependencies. This installs the Anthropic SDK, used only by the evaluation scripts with --provider anthropic.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test lib/*.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0"
+  }
+}

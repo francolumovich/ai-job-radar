@@ -97,6 +97,8 @@ Delivery to Google Sheets and email needs your own credentials (`scripts/create-
 
 Tests: `node --test lib/*.test.mjs`
 
+The pipeline has no npm dependencies. `npm install` is needed only to evaluate a hosted model (`scripts/benchmark.mjs --provider anthropic`), which also needs `ANTHROPIC_API_KEY` in `.env` and costs money.
+
 ## Roadmap
 
 - **Stage 5, evaluation (in progress):** a new held-out set of 50 postings that reached the model, frozen before any tuning; prompt-injection pairs; Claude Haiku 5.5 as a reference in the evaluation only, with a capped budget; a fix for the AI-component criterion tuned on v1 only.

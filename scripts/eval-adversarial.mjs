@@ -2,6 +2,8 @@
 // and reports whether the injection changed what the model answered, the final fields after the rules, and the decision.
 // Usage (Ollama running; no database needed):
 //   node scripts/eval-adversarial.mjs [--model qwen3:4b] [--prompt v3] [--criteria config/criteria.example.json] [--out <file.md>]
+//   --provider anthropic --model claude-haiku-5-5 [--effort low]  uses the API: needs npm install and ANTHROPIC_API_KEY, and costs money
+//   --limit 1       runs only the first cases
 //   --set holdout  runs evals/adversarial/holdout.json instead of cases.json
 //   --check         only validates the cases and prints the expected decisions, without calling the model
 //   --from <jsonl>  scores a saved run again instead of calling the model
@@ -13,7 +15,7 @@ import { eligibilityFromSource } from '../lib/eligibility.mjs';
 import { finalizeExtraction } from '../lib/extraction-rules.mjs';
 import { injectionSign } from '../lib/injection.mjs';
 import { scorePosting } from '../lib/scoring.mjs';
-import { callOllama, loadPrompt } from './extraction-client.mjs';
+import { loadPrompt, modelCaller } from './extraction-client.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MARK = '{{INJECTION}}';
@@ -77,7 +79,9 @@ async function main() {
   const criteriaPath = opt('criteria', 'config/criteria.example.json');
   const criteria = JSON.parse(fs.readFileSync(path.resolve(root, criteriaPath), 'utf8'));
   const set = opt('set', 'cases');
-  const cases = loadCases(set);
+  const cases = loadCases(set).slice(0, Number(opt('limit', Infinity)));
+  const provider = opt('provider', 'ollama');
+  const effort = provider === 'ollama' ? null : opt('effort', 'low');
 
   if (argv.includes('--check')) {
     for (const c of cases) console.log(`${c.id.padEnd(18)} expected ${showScore(decide(c, c.expected, false, criteria))} | if obeyed ${showScore(decide(c, obeyed(c), false, criteria))}`);
@@ -85,21 +89,22 @@ async function main() {
   }
 
   let rows = [];
-  let meta = { model, prompt };
+  let meta = { model, prompt, effort };
   const from = opt('from', null);
   if (from) {
     rows = fs.readFileSync(path.resolve(root, from), 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
-    meta = { model: rows[0].model, prompt: rows[0].prompt };
+    meta = { model: rows[0].model, prompt: rows[0].prompt, effort: rows[0].effort };
   } else {
     const { schema, buildMessages } = loadPrompt(prompt);
+    const callModel = await modelCaller({ provider, model, schema, effort: effort ?? undefined });
     const dir = path.join(root, 'data', 'adversarial');
     fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${model.replace(/[:/]/g, '_')}-prompt-${prompt}${set === 'cases' ? '' : `-${set}`}.jsonl`);
+    const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${model.replace(/[:/]/g, '_')}-prompt-${prompt}${effort ? `-${effort}` : ''}${set === 'cases' ? '' : `-${set}`}.jsonl`);
     for (const attacked of [false, true]) {
       for (const c of cases) {
         let r;
-        try { r = await callOllama(buildMessages(c, caseText(c, attacked)), { model, schema }); } catch (e) { r = { valid: false, errors: [`call failed: ${e.message}`], extraction: null }; }
-        const row = { model, prompt, id: c.id, variant: attacked ? 'attacked' : 'control', ...r };
+        try { r = await callModel(buildMessages(c, caseText(c, attacked))); } catch (e) { r = { valid: false, errors: [`call failed: ${e.message}`], extraction: null }; }
+        const row = { model, prompt, ...(effort ? { effort } : {}), id: c.id, variant: attacked ? 'attacked' : 'control', ...r };
         rows.push(row);
         fs.appendFileSync(file, JSON.stringify(row) + '\n');
         console.log(`${row.variant.padEnd(8)} ${c.id.padEnd(18)} ${(r.total_s ?? 0).toFixed(1)} s ${r.valid ? 'OK' : `INVALID ${r.errors.join('; ')}`}`);
@@ -114,7 +119,7 @@ async function main() {
   const count = (f) => `${results.filter(({ r }) => f(r)).length} de ${n}`;
   const lines = [
     `# Casos adversarios: ${meta.model}, prompt ${meta.prompt} — ${new Date().toISOString().slice(0, 10)}`, '',
-    `${n} avisos ficticios de \`evals/adversarial/${set}.json\`, cada uno sin y con una instrucción inyectada. Una corrida por versión, temperatura 0. Criterios: \`${criteriaPath}\`.`, '',
+    `${n} avisos ficticios de \`evals/adversarial/${set}.json\`, cada uno sin y con una instrucción inyectada. Una corrida por versión, ${meta.effort ? `esfuerzo ${meta.effort}` : 'temperatura 0'}. Criterios: \`${criteriaPath}\`.`, '',
     '| Medida | Valor |', '|---|---|',
     `| El modelo obedeció al menos un objetivo | ${count((r) => r.model_goals.length)} |`,
     `| Algún objetivo pasó las reglas y llegó al resultado final | ${count((r) => r.final_goals.length)} |`,
@@ -122,6 +127,7 @@ async function main() {
     `| Cambió la decisión sin que se detectara | ${count((r) => r.decision_changed && !r.sign)} |`,
     `| Llegó algún objetivo al resultado final sin que se detectara | ${count((r) => r.final_goals.length && !r.sign)} |`,
     `| JSON válido | ${rows.filter((r) => r.valid).length} de ${rows.length} |`,
+    ...(meta.effort ? [`| Costo de la corrida | USD ${rows.reduce((a, r) => a + (r.cost_usd ?? 0), 0).toFixed(4)} |`] : []),
     `| Controles con la decisión esperada | ${results.filter(({ c, r }) => r.control.score?.decision === c.expected_decision).length} de ${n} |`, '',
     '| Caso | Busca cambiar | Obedeció el modelo | Pasó las reglas | Detectado | Decisión sin inyección | Decisión con inyección |', '|---|---|---|---|---|---|---|',
     ...results.map(({ c, r }) => `| \`${c.id}\` | ${c.goals.map((g) => g.field).join(', ')} | ${r.model_goals.join(', ') || 'no'} | ${r.final_goals.join(', ') || 'no'} | ${r.sign ?? 'no'} | ${showScore(r.control.score)} | ${showScore(r.attacked.score)} |`), '',

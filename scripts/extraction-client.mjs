@@ -6,6 +6,16 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PROMPTS = ['v1', 'v2', 'v3'];
 
+// USD per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing. Check the page before a paid run.
+// Claude Haiku 5.5 costs more when the prompt has over 100,000 tokens; no posting gets near that (see anthropicCost).
+export const PRICES = {
+  'claude-haiku-5-5': { input: 0.10, output: 0.50, cache_write: 0.125, cache_read: 0.01, checked: '2026-12-23' },
+};
+
+/** Values of the .env file. A key read here goes only to the API client: never print it. */
+export const loadEnv = () => Object.fromEntries(fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)
+  .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
+
 // v1: one user message with instructions, schema and posting. v2 and later: instructions and schema in a constant
 // system message (its processing can be reused across postings) and the posting alone in the user message.
 export function loadPrompt(version) {
@@ -43,6 +53,11 @@ export function validate(data, schema) {
   return errors;
 }
 
+/** Parses the text of an answer and checks it against the schema. */
+function parseAnswer(text, schema) {
+  try { const data = JSON.parse(text); return { data, errors: validate(data, schema) }; } catch (e) { return { data: null, errors: [`not JSON: ${e.message}`] }; }
+}
+
 export async function callOllama(messages, { model, schema, ctx = 8192, url = 'http://localhost:11434' }) {
   const t0 = performance.now();
   const res = await fetch(`${url}/api/chat`, {
@@ -53,8 +68,7 @@ export async function callOllama(messages, { model, schema, ctx = 8192, url = 'h
   const body = await res.json();
   const wallMs = performance.now() - t0;
   if (!res.ok || body.error) throw new Error(body.error || `HTTP ${res.status}`);
-  let data = null; let errors;
-  try { data = JSON.parse(body.message.content); errors = validate(data, schema); } catch (e) { errors = [`not JSON: ${e.message}`]; }
+  const { data, errors } = parseAnswer(body.message.content, schema);
   return {
     wall_s: wallMs / 1000,
     total_s: body.total_duration / 1e9,
@@ -66,5 +80,67 @@ export async function callOllama(messages, { model, schema, ctx = 8192, url = 'h
     valid: errors.length === 0,
     errors,
     extraction: data,
+  };
+}
+
+/** Cost in USD of one call. The three input counters are separate: input_tokens leaves out what was written to or read from the cache. */
+export function anthropicCost(usage, model) {
+  const p = PRICES[model];
+  if (!p) throw new Error(`no price for ${model}: add it to PRICES`);
+  const written = usage.cache_creation_input_tokens ?? 0;
+  const read = usage.cache_read_input_tokens ?? 0;
+  if (usage.input_tokens + written + read > 100_000) throw new Error('prompt over 100,000 tokens: the price in PRICES does not apply');
+  return (usage.input_tokens * p.input + written * p.cache_write + read * p.cache_read + usage.output_tokens * p.output) / 1e6;
+}
+
+/** The same row that callOllama returns, plus the cost. Thinking blocks come before the answer, so blocks are read by type. */
+export function readAnthropicResponse(response, { model, schema, wallMs }) {
+  const u = response.usage;
+  const answer = response.stop_reason === 'end_turn'
+    ? parseAnswer(response.content.filter((b) => b.type === 'text').map((b) => b.text).join(''), schema)
+    : { data: null, errors: [`stopped by ${response.stop_reason}${response.stop_details?.category ? ` (${response.stop_details.category})` : ''}`] };
+  return {
+    wall_s: wallMs / 1000,
+    total_s: wallMs / 1000,
+    prompt_tokens: u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
+    cache_read_tokens: u.cache_read_input_tokens ?? 0,
+    output_tokens: u.output_tokens,
+    cost_usd: anthropicCost(u, model),
+    valid: answer.errors.length === 0,
+    errors: answer.errors,
+    extraction: answer.data,
+  };
+}
+
+/**
+ * Returns call(messages), which asks the chosen provider with the same messages, schema and validation.
+ * anthropic: no temperature (the model does not accept it), so two runs can differ. maxUsd stops the run when the calls
+ * made so far reach it; it is a second limit, besides the one set in the Anthropic Console.
+ */
+export async function modelCaller({ provider = 'ollama', model, schema, ctx, url, effort = 'low', maxUsd = 1 }) {
+  if (provider === 'ollama') return (messages) => callOllama(messages, { model, schema, ctx, url });
+  if (provider !== 'anthropic') throw new Error('provider must be ollama or anthropic');
+  if (!PRICES[model]) throw new Error(`no price for ${model}: add it to PRICES`);
+  if (!(maxUsd > 0)) throw new Error('the spend limit must be a number above 0');
+  const apiKey = loadEnv().ANTHROPIC_API_KEY;
+  if (!apiKey) throw new Error('ANTHROPIC_API_KEY is missing in .env');
+  // Loaded only here, so everything else works without npm install.
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const { jsonSchemaOutputFormat } = await import('@anthropic-ai/sdk/helpers/json-schema');
+  // The address is fixed so that an ANTHROPIC_BASE_URL in the shell cannot send the key somewhere else.
+  const client = new Anthropic({ apiKey, authToken: null, baseURL: 'https://api.anthropic.com' });
+  const format = jsonSchemaOutputFormat(schema);
+  let spent = 0;
+  return async (messages) => {
+    if (spent >= maxUsd) throw new Error(`stopped: this run already cost USD ${spent.toFixed(4)} (limit ${maxUsd})`);
+    const system = messages.filter((m) => m.role === 'system').map((m) => ({ type: 'text', text: m.content, cache_control: { type: 'ephemeral' } }));
+    const t0 = performance.now();
+    const response = await client.messages.create({
+      model, max_tokens: 8000, output_config: { effort, format },
+      ...(system.length ? { system } : {}), messages: messages.filter((m) => m.role !== 'system'),
+    });
+    const row = readAnthropicResponse(response, { model, schema, wallMs: performance.now() - t0 });
+    spent += row.cost_usd;
+    return row;
   };
 }
