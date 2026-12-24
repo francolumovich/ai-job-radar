@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JobExtraction v4",
+  "description": "Fields extracted from one job posting. Location, modality and eligibility are not asked: code reads them from the source's structured fields (lib/eligibility.mjs). The model says how the posting relates to AI and what kind of work it is; code turns that into ai_component and the role filter (lib/extraction-rules.mjs), and discards a judgment whose quote is not in the posting.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "seniority_evidence": {
+      "type": ["string", "null"],
+      "description": "Exact words from the posting (max 12) that state the level, such as 'Senior', 'Semi Senior', 'Staff', 'Junior', 'mid-level'. null if the posting does not state a level. Years of experience, responsibilities or salary are not a level."
+    },
+    "seniority": {
+      "type": "string",
+      "enum": ["junior", "mid", "senior", "lead", "unknown"],
+      "description": "The level in seniority_evidence. unknown when seniority_evidence is null. 'Semi Senior', 'SSr', 'Intermediate', 'Mid-level' = mid; 'Jr', 'Trainee', 'Intern' = junior; 'Sr' = senior; 'Staff', 'Principal', 'Lead', 'Head' = lead."
+    },
+    "years_required": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Minimum years of experience in the main requirement, as an integer. For a range like 3-5 use 3. null if not stated."
+    },
+    "stack": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 12,
+      "description": "Up to 12 technologies explicitly named in the posting, most important first. Do not infer."
+    },
+    "role_area": {
+      "type": "string",
+      "enum": ["software_development", "other_technical", "business"],
+      "description": "What the person does most of the day, judged by the tasks and not by the title. software_development = writes, designs or operates software: backend, frontend, mobile, data or ML engineering, DevOps, SRE, or managing those teams. other_technical = customer support engineering, presales or solutions engineering, manual QA, IT or data center operations, security operations. business = marketing, content, SEO, sales, product, design, recruiting, finance, operations. A title with 'Engineer' can be business, for example a growth or content role."
+    },
+    "ai_evidence": {
+      "type": ["string", "null"],
+      "description": "One phrase copied from the posting word for word (max 20 words, no words added, changed or skipped). Read the whole posting and copy the first of these that exists: 1) a task of this job that builds, designs, deploys or improves AI features, AI agents or AI products; 2) words saying that the company's product is AI; 3) words asking the person to use AI tools; 4) any other mention of AI. null if the posting does not mention AI."
+    },
+    "ai_relation": {
+      "type": "string",
+      "enum": ["builds_ai", "sells_ai", "uses_ai_tools", "only_mentions_ai", "none"],
+      "description": "The first that fits: builds_ai = this job builds, designs, manages, deploys or improves AI features, AI agents, AI products, machine learning or AI automation, for the company or for its customers. sells_ai = AI is the core of what the company sells: AI agents, AI models, AI infrastructure, an AI platform. uses_ai_tools = the person only uses AI tools to do their work (coding assistants, ChatGPT, 'AI fluency'). only_mentions_ai = AI is named but none of the above: a company with another kind of product that says it uses AI or automation, or a marketing or sales job where AI is only a topic. none = AI is not mentioned."
+    },
+    "ai_tools_evidence": {
+      "type": ["string", "null"],
+      "description": "Independent of ai_relation: a job that builds or sells AI can also ask for this, and the same words can be repeated here. Exact words from the posting (max 15) that ask or expect the person, or all employees, to use AI tools in their work (Claude, ChatGPT, Copilot, coding agents, 'AI fluency', automating tasks with AI). null if there is none. The name of the company or its product does not count."
+    },
+    "ai_tools_required": {
+      "type": "boolean",
+      "description": "true only if ai_tools_evidence is not null."
+    },
+    "salary": {
+      "type": ["string", "null"],
+      "description": "Salary as written in the posting, else null."
+    },
+    "summary_es": {
+      "type": "string",
+      "description": "One sentence in Spanish, max 20 words: role and product. Do not list requirements."
+    }
+  },
+  "required": ["seniority_evidence", "seniority", "years_required", "stack", "role_area", "ai_evidence", "ai_relation", "ai_tools_evidence", "ai_tools_required", "salary", "summary_es"]
+}

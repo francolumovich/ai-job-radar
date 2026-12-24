@@ -175,6 +175,36 @@ Límites: sets chicos y una sola corrida por modelo; Haiku no acepta temperatura
 
 El v3 ya se midió. Lo que se corrija a partir de estos resultados no se puede validar con él como si fuera un set nuevo.
 
+### Paso 5 — Componente de IA y tipo de puesto (24/12/2026)
+
+Informe: [prompt v3 contra v4, los dos modelos](../evals/runs/2026-12-24-e5-prompt-v3-vs-v4.md).
+
+- **Causa, vista en el v1:** el prompt v3 pedía una cita sobre IA, pero no preguntaba qué relación tenía con el puesto. Las reglas daban por bueno cualquier texto que nombrara IA: frases institucionales, herramientas de trabajo o una cita sin relación. También contaban la cita cuando el modelo había contestado que no.
+- **Prompt v4** (`schemas/extraction.v4.schema.json`):
+  - `ai_relation` reemplaza a `ai_component`: construye IA, vende IA, usa herramientas de IA, solo la nombra o no la nombra. El código lo convierte en `ai_component` y sigue exigiendo que la cita esté en el aviso.
+  - `role_area`: desarrollo de software, técnico de otro tipo o negocio, según las tareas y no según el título.
+- **Regla nueva de rol:** `business` descarta, aunque el título diga "Engineer". `other_technical` no descarta, porque el modelo local lo puso en 2 puestos de desarrollo del v1.
+- **Error de producción (AI Content Engineer):** con v4, los dos modelos lo descartan por sus tareas. La regla de no aceptar como cita el título solo no hizo falta.
+- **Ajuste:** 3 versiones con Haiku y 2 con el 4B, siempre mirando solo el v1 y ese aviso. Después, una medición en v2, v3 y los adversarios. Costo del día: USD 0,14.
+
+| Con reglas, prompt v3 → v4 | 4B, v2 (50) | 4B, v3 (50) | Haiku, v2 (50) | Haiku, v3 (50) |
+|---|---|---|---|---|
+| `ai_component` | 74 → 84 % | 80 → 78 % | 74 → 94 % | 80 → 96 % |
+| `ai_tools_required` | 94 → 88 % | 82 → 88 % | 98 → 100 % | 94 → 100 % |
+| `years_required` | 98 → 96 % | 96 → 94 % | 98 → 94 % | 98 → 98 % |
+| Misma decisión que la rúbrica | 50 → 50 | 36 → 37 | 50 → 50 | 35 → 41 |
+
+Lectura:
+
+1. **A Haiku el cambio le sirve mucho; al modelo local, poco.** Con el 4B, `ai_component` pasa de 77 a 81 de 100 avisos entre v2 y v3, y el resto queda parejo.
+2. **Con el prompt v4 los modelos ya no empatan.** Entre v2 y v3, en `ai_component` hay 14 avisos donde solo acierta Haiku y ninguno donde solo acierta el 4B; en `ai_tools_required`, 12 y ninguno. En las decisiones del v3, 5 contra 1.
+3. **Inyección, casos reservados:** la decisión cambió sin detectarse en 4 de 8 con el 4B (antes 3) y en 1 de 8 con Haiku (antes 2).
+4. **El costo y el tiempo pesan poco en producción:** después de las reglas llegan al modelo 0 a 2 avisos por día. A USD 0,0003 por aviso es menos de USD 0,02 por mes.
+
+Límites: el v3 ya se había medido en el paso 4 y sus totales mostraban el problema de rol, así que esta medición es orientativa y no una validación limpia. Haiku se corrió una vez y puede variar. v2 y v3 suman 100 avisos.
+
+**Estado:** el repo quedó con el prompt v4 y el pipeline `v4.0`; n8n sigue con la versión 3.1. Conviene elegir el modelo (paso 7) antes de publicar, para volver a procesar los avisos guardados una sola vez.
+
 ## Errores vistos en producción
 
 Casos que llegaron a la planilla o al mail y no debían. Se guardan solo la fuente y el id del aviso, nunca su texto.

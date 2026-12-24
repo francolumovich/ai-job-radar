@@ -1,4 +1,4 @@
-// Builds workflows/extract-new-jobs.json from lib/, the v3 schema and the v3 prompt (ADR 0009).
+// Builds workflows/extract-new-jobs.json from lib/, the v4 schema and the v4 prompt (ADR 0009).
 // n8n's Code node cannot import local modules, so the rules are bundled into the node's code at build time.
 // The repo stays the source of truth: lib/workflow-sync.test.mjs fails when the JSON is out of date.
 // Usage: node scripts/build-extract-workflow.mjs   (then ./scripts/import-workflows.ps1 and publish-workflows.ps1)
@@ -11,8 +11,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WORKFLOW_FILE = path.join(root, 'workflows', 'extract-new-jobs.json');
 // PROMPT_VERSION names the schema and prompt files; PIPELINE_VERSION changes whenever the rules change, so the
 // next run processes every posting again.
-const PROMPT_VERSION = 'v3';
-export const PIPELINE_VERSION = 'v3.2';
+const PROMPT_VERSION = 'v4';
+export const PIPELINE_VERSION = 'v4.0';
 const LIB_ORDER = ['locations.mjs', 'eligibility.mjs', 'role-rules.mjs', 'injection.mjs', 'extraction-rules.mjs', 'scoring.mjs'];
 const RULES_EXPORTS = ['eligibilityFromSource', 'prescreen', 'finalizeExtraction', 'scorePosting'];
 

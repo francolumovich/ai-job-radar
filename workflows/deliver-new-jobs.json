@@ -124,7 +124,7 @@
         "operation": "executeQuery",
         "query": "WITH day AS (SELECT date_trunc('day', now() AT TIME ZONE 'America/Argentina/Buenos_Aires') AT TIME ZONE 'America/Argentina/Buenos_Aires' AS since)\nSELECT\n  (SELECT count(*) FROM ingest_runs, day WHERE started_at >= since)::int AS source_runs,\n  (SELECT coalesce(string_agg(DISTINCT source, ', '), '') FROM ingest_runs, day WHERE started_at >= since AND status = 'error') AS source_errors,\n  (SELECT coalesce(sum(fetched), 0) FROM ingest_runs, day WHERE started_at >= since)::int AS fetched,\n  (SELECT coalesce(sum(inserted), 0) FROM ingest_runs, day WHERE started_at >= since)::int AS inserted,\n  (SELECT coalesce(sum(changed), 0) FROM ingest_runs, day WHERE started_at >= since)::int AS changed,\n  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND model = 'rules')::int AS by_rules,\n  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND model <> 'rules')::int AS by_model,\n  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND decision = 'error')::int AS model_errors;",
         "options": {
-          "queryReplacement": "={{ ['v3.2'] }}"
+          "queryReplacement": "={{ ['v4.0'] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
@@ -147,7 +147,7 @@
         "operation": "executeQuery",
         "query": "SELECT * FROM (\n  SELECT DISTINCT ON (e.source, e.source_job_id)\n         e.source, e.source_job_id, j.company, j.title, j.url, e.decision, e.score, e.score_breakdown,\n         e.final ->> 'summary_es' AS summary_es, e.eligibility ->> 'modality' AS modality,\n         e.eligibility ->> 'remote_eligibility' AS remote_eligibility, (e.final ->> 'years_required')::int AS years_required\n  FROM extractions e JOIN jobs j USING (source, source_job_id)\n  WHERE e.pipeline_version = $1\n  ORDER BY e.source, e.source_job_id, e.created_at DESC\n) latest\nWHERE decision IN ('apply', 'review')\n  AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.source = latest.source AND d.source_job_id = latest.source_job_id AND d.channel = 'sheet')\nORDER BY score DESC, company, title;",
         "options": {
-          "queryReplacement": "={{ ['v3.2'] }}"
+          "queryReplacement": "={{ ['v4.0'] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",

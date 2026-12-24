@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { finalizeExtraction } from '../lib/extraction-rules.mjs';
+import { finalizeExtraction, readAnswer } from '../lib/extraction-rules.mjs';
 import { judge, loadCases } from './eval-adversarial.mjs';
 import { keyOf, loadJobs, pct, pipelineScore, readJsonl, root, rubricScore } from './eval-lib.mjs';
 
@@ -21,7 +21,7 @@ const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 /** One posting: the fields the model got right alone and with the rules, and both decisions. An answer that is not valid counts as wrong. */
 export function scoreRow(row, label, job, criteria) {
-  const answer = row.valid ? row.extraction : null;
+  const answer = row.valid ? readAnswer(row.extraction) : null;
   const final = answer && finalizeExtraction(answer, job);
   const right = (e) => Object.fromEntries(FIELDS.map((f) => [f, e != null && (e[f] ?? null) === (label[f] ?? null)]));
   return { key: label.key, valid: row.valid, seconds: row.total_s, cost: row.cost_usd, alone: right(answer), rules: right(final),
@@ -53,7 +53,8 @@ function main() {
   for (const f of files) {
     const rows = readJsonl(path.resolve(root, f)).filter((r) => r.variant !== 'trimmed');
     if (!rows[0]?.model) throw new Error(`${f} does not say which model it used`);
-    const model = `${rows[0].model}${rows[0].effort ? ` (${rows[0].effort})` : ''}`;
+    const prompt = rows[0].prompt ?? path.basename(f).match(/-prompt-(v\d+)/)?.[1];
+    const model = `${rows[0].model}${rows[0].effort ? ` (${rows[0].effort})` : ''}, prompt ${prompt}`;
     const set = setOf(rows, labels, adversarial);
     if (runs[set]?.[model]) throw new Error(`two runs of ${model} on ${set}`);
     (runs[set] ??= {})[model] = rows;
@@ -61,7 +62,7 @@ function main() {
   }
 
   const lines = [`# Comparación de modelos — ${new Date().toISOString().slice(0, 10)}`, '',
-    'Prompt v3. "Solo → con reglas": aciertos de la respuesta del modelo, y después de `lib/extraction-rules.mjs`. La rúbrica decide con las etiquetas y con el stack que extrajo cada modelo, porque el stack no está etiquetado.', ''];
+    '"Solo → con reglas": aciertos de la respuesta del modelo, y después de `lib/extraction-rules.mjs`. La rúbrica decide con las etiquetas y con el stack que extrajo cada modelo, porque el stack no está etiquetado.', ''];
   const table = (title, cols, rows) => lines.push(`## ${title}`, '', `| | ${cols.join(' | ')} |`, `|---|${cols.map(() => '---|').join('')}`, ...rows.map(([name, ...v]) => `| ${name} | ${v.join(' | ')} |`), '');
 
   for (const set of SETS.filter((s) => runs[s])) {

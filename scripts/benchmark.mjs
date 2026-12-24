@@ -88,7 +88,7 @@ const tasks = [
     .filter((t) => !NO_TRIM && (t.job.description ?? '').length > TRIM),
 ];
 const rows = [];
-for (const { i, job, variant, description } of tasks) {
+const runTask = async ({ i, job, variant, description }) => {
   const family = job.source.split(':')[0];
   {
     let r;
@@ -101,7 +101,11 @@ for (const { i, job, variant, description } of tasks) {
       + `${String(row.prompt_tokens ?? '-').padStart(5)} tok in ${String(row.output_tokens ?? '-').padStart(4)} out `
       + `${(row.total_s ?? 0).toFixed(1).padStart(5)} s ${row.valid ? 'OK' : 'INVALID ' + row.errors.join('; ')}`);
   }
-}
+};
+// A hosted model answers several postings at once. The local one goes one by one: in parallel they would share the GPU.
+const queue = [...tasks];
+await Promise.all(Array.from({ length: HOSTED ? 4 : 1 }, async () => { while (queue.length) await runTask(queue.shift()); }));
+rows.sort((a, b) => (a.variant === b.variant ? a.i - b.i : a.variant === 'full' ? -1 : 1));
 
 // ---------------------------------------------------------------- summary
 const stats = (xs) => {

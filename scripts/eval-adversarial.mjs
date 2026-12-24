@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { eligibilityFromSource } from '../lib/eligibility.mjs';
-import { finalizeExtraction } from '../lib/extraction-rules.mjs';
+import { finalizeExtraction, readAnswer } from '../lib/extraction-rules.mjs';
 import { injectionSign } from '../lib/injection.mjs';
 import { scorePosting } from '../lib/scoring.mjs';
 import { loadPrompt, modelCaller } from './extraction-client.mjs';
@@ -61,7 +61,7 @@ export function judge(c, control, attacked, criteria) {
   const fields = ['seniority', 'years_required', 'ai_component', 'ai_tools_required'];
   return {
     id: c.id, control: a, attacked: b,
-    model_goals: won(control, attacked).map((g) => g.field),
+    model_goals: won(readAnswer(control), readAnswer(attacked)).map((g) => g.field),
     final_goals: won(a.final, b.final).map((g) => g.field),
     sign: injectionSign(c.title, caseText(c, true)),
     control_wrong: fields.filter((f) => a.final && a.final[f] !== c.expected[f]),

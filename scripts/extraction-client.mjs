@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const PROMPTS = ['v1', 'v2', 'v3'];
+export const PROMPTS = ['v1', 'v2', 'v3', 'v4'];
 
 // USD per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing. Check the page before a paid run.
 // Claude Haiku 5.5 costs more when the prompt has over 100,000 tokens; no posting gets near that (see anthropicCost).
