@@ -10,11 +10,9 @@
 // The output has no posting text: only counts, accuracies and posting keys.
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { finalizeExtraction } from '../lib/extraction-rules.mjs';
+import { loadJobs, pct, readJsonl, root } from './eval-lib.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const runs = argv.flatMap((a, i) => (a === '--run' ? [argv[i + 1]] : []));
 const opt = (name, def) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : def; };
@@ -23,19 +21,9 @@ const out = opt('out', null);
 const FINALIZE = argv.includes('--finalize');
 if (runs.length === 0) throw new Error('Pass at least one --run file');
 
-const readJsonl = (p) => fs.readFileSync(p, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
 const labels = new Map(readJsonl(labelsPath).map((l) => [l.key, l]));
 
-let jobs = new Map();
-if (FINALIZE) {
-  const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)
-    .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-  const keys = [...labels.keys()].map((k) => `'${k.replace(/'/g, "''")}'`).join(',');
-  const rows = JSON.parse(execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', env.POSTGRES_USER, '-d', env.JOBRADAR_DB || 'jobradar', '-tA', '-c',
-    `SELECT json_agg(json_build_object('key', source || '/' || source_job_id, 'source', source, 'title', title, 'description', description, 'raw', raw_payload))
-     FROM jobs WHERE source || '/' || source_job_id IN (${keys})`], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim());
-  jobs = new Map(rows.map((j) => [j.key, j]));
-}
+const jobs = FINALIZE ? loadJobs(labels.keys()) : new Map();
 
 // The field the scoring cares about most, derived the same way for labels and extractions.
 const eligibleFromArgentina = (e) =>
@@ -58,7 +46,6 @@ const FIELDS = {
 };
 const SKIP_WHEN_LABEL_NULL = new Set(['office_in_argentina']);
 
-const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(0)} %` : '–');
 const lines = [];
 const say = (s = '') => lines.push(s);
 

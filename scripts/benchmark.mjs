@@ -65,9 +65,12 @@ const { schema, buildMessages } = loadPrompt(PROMPT);
 const callModel = await modelCaller({ provider: PROVIDER, model: MODEL, schema, ctx: CTX, url: OLLAMA, effort: EFFORT, maxUsd: Number(args['max-usd'] ?? 1) });
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+// The set name goes in the file names when it is not the default benchmark sample, so runs on different sets do not
+// overwrite each other, even when they start in the same second.
+const setTag = args.sample ? `-${path.basename(samplePath, '.json')}` : '';
 const detailDir = path.join(root, 'data', 'benchmark');
 fs.mkdirSync(detailDir, { recursive: true });
-const detailPath = path.join(detailDir, `${stamp}-${MODEL.replace(/[:/]/g, '_')}-prompt-${PROMPT}${HOSTED ? `-${EFFORT}` : ''}.jsonl`);
+const detailPath = path.join(detailDir, `${stamp}-${MODEL.replace(/[:/]/g, '_')}-prompt-${PROMPT}${HOSTED ? `-${EFFORT}` : ''}${setTag}.jsonl`);
 const write = (row) => fs.appendFileSync(detailPath, JSON.stringify(row) + '\n');
 
 console.log(`Model ${MODEL} | prompt ${PROMPT} | ${HOSTED ? `effort ${EFFORT}` : `ctx ${CTX}`} | trim ${NO_TRIM ? 'off' : `${TRIM} chars`} | ${toRun.length} postings | details: ${path.relative(root, detailPath)}`);
@@ -91,7 +94,7 @@ for (const { i, job, variant, description } of tasks) {
     let r;
     try { r = await callModel(buildMessages(job, description)); } catch (e) { r = { valid: false, errors: [`call failed: ${e.message}`] }; }
     const row = { i, source: job.source, family, source_job_id: job.source_job_id, variant, desc_chars: (description ?? '').length,
-      over_4096: (r.prompt_tokens ?? 0) > 4096, at_ctx_limit: !HOSTED && (r.prompt_tokens ?? 0) >= CTX - 8, ...(HOSTED ? { model: MODEL, effort: EFFORT } : {}), ...r };
+      over_4096: (r.prompt_tokens ?? 0) > 4096, at_ctx_limit: !HOSTED && (r.prompt_tokens ?? 0) >= CTX - 8, model: MODEL, prompt: PROMPT, ...(HOSTED ? { effort: EFFORT } : {}), ...r };
     rows.push(row);
     write(row);
     console.log(`${String(i + 1).padStart(3)}/${toRun.length} ${family.padEnd(14)} ${variant.padEnd(7)} ${String(row.desc_chars).padStart(6)} chars `
@@ -160,9 +163,6 @@ lines.push('- Por día: depende de los avisos nuevos diarios, que se miden compa
 
 const summaryDir = path.join(root, 'evals', 'runs');
 fs.mkdirSync(summaryDir, { recursive: true });
-// The set name goes in the file name when it is not the default benchmark sample, so runs on different sets
-// on the same day do not overwrite each other.
-const setTag = args.sample ? `-${path.basename(samplePath, '.json')}` : '';
 const summaryPath = path.join(summaryDir, `${stamp.slice(0, 10)}-benchmark-${MODEL.replace(/[:/]/g, '-')}-prompt-${PROMPT}${HOSTED ? `-${EFFORT}` : ''}${setTag}${LIMIT ? '-dry-run' : ''}.md`);
 fs.writeFileSync(summaryPath, lines.join('\n') + '\n');
 console.log(`\nSummary: ${path.relative(root, summaryPath)}`);

@@ -7,15 +7,11 @@
 //   or --from-db [--pipeline v3] instead of --run: the pipeline side is what the n8n workflow stored in extractions
 //   (latest row per posting), so the comparison covers the workflow itself.
 // The output has keys, decisions and points only; no posting text.
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { eligibilityFromSource } from '../lib/eligibility.mjs';
 import { finalizeExtraction } from '../lib/extraction-rules.mjs';
-import { scorePosting } from '../lib/scoring.mjs';
+import { keyOf, loadJobs, pct, pipelineScore, queryJson, readJsonl, root, rubricScore, sqlList } from './eval-lib.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
 const labelsPath = path.resolve(root, opt('labels', 'evals/labels/eval-set.v1.reference.jsonl'));
@@ -25,24 +21,16 @@ const runPath = FROM_DB ? null : path.resolve(root, opt('run', ''));
 const criteria = JSON.parse(fs.readFileSync(path.resolve(root, opt('criteria', 'config/criteria.local.json')), 'utf8'));
 const out = opt('out', null);
 
-const readJsonl = (p) => fs.readFileSync(p, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
 const labels = new Map(readJsonl(labelsPath).map((l) => [l.key, l]));
-const run = FROM_DB ? new Map() : new Map(readJsonl(runPath).filter((r) => r.variant === 'full' && r.extraction).map((r) => [`${r.source}/${r.source_job_id}`, r.extraction]));
-const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)
-  .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-const keys = [...labels.keys()].map((k) => `'${k.replace(/'/g, "''")}'`).join(',');
-const jobs = new Map(JSON.parse(execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', env.POSTGRES_USER, '-d', env.JOBRADAR_DB || 'jobradar', '-tA', '-c',
-  `SELECT json_agg(json_build_object('key', source || '/' || source_job_id, 'source', source, 'title', title, 'description', description, 'raw', raw_payload, 'location', location_raw))
-   FROM jobs WHERE source || '/' || source_job_id IN (${keys})`], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim()).map((j) => [j.key, j]));
+const run = FROM_DB ? new Map() : new Map(readJsonl(runPath).filter((r) => r.variant === 'full' && r.extraction).map((r) => [keyOf(r), r.extraction]));
+const jobs = loadJobs(labels.keys());
 
 const stored = new Map();
 if (FROM_DB) {
   const q = `SELECT json_agg(x) FROM (SELECT DISTINCT ON (source, source_job_id) source || '/' || source_job_id AS key, model, decision, score,
-      discard_reason, score_breakdown, final FROM extractions WHERE pipeline_version = '${PIPELINE.replace(/'/g, "''")}' AND source || '/' || source_job_id IN (${keys})
+      discard_reason, score_breakdown, final FROM extractions WHERE pipeline_version = '${PIPELINE.replace(/'/g, "''")}' AND source || '/' || source_job_id IN (${sqlList(labels.keys())})
       ORDER BY source, source_job_id, created_at DESC) x`;
-  const out = execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', env.POSTGRES_USER, '-d', env.JOBRADAR_DB || 'jobradar', '-tA', '-c', q],
-    { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim();
-  for (const r of JSON.parse(out || 'null') ?? []) stored.set(r.key, r);
+  for (const r of queryJson(q) ?? []) stored.set(r.key, r);
 }
 
 const rows = [];
@@ -62,20 +50,12 @@ for (const [key, label] of labels) {
     const model = run.get(key);
     if (!job || !model) continue;
     finalized = finalizeExtraction(model, job);
-    pipeline = scorePosting({ eligibility: eligibilityFromSource(job.source, job.raw, job), extraction: finalized, location: job.location,
-      title: job.title, description: job.description }, criteria);
+    pipeline = pipelineScore(job, finalized, criteria);
   }
-  const goldEligibility = { decided: label.remote_eligibility !== 'unknown', modality: label.modality, remote_eligibility: label.remote_eligibility,
-    eligible_from_argentina: label.eligible_from_argentina, confidence: 'high' };
-  const goldLocation = label.office_cities?.length ? label.office_cities.join(', ') : job.location;
-  const gold = scorePosting({ eligibility: goldEligibility, location: goldLocation, title: job.title, description: job.description,
-    role: label.is_dev_role === undefined ? undefined : label.is_dev_role ? 'dev' : 'not_dev', extraction: {
-    seniority: label.seniority, years_required: label.years_required, stack: finalized.stack,
-    ai_component: label.ai_component, ai_tools_required: label.ai_tools_required ?? false } }, criteria);
+  const gold = rubricScore(job, label, finalized.stack, criteria);
   rows.push({ key, pipeline, gold });
 }
 
-const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(0)} %` : '–');
 const same = rows.filter((r) => r.pipeline.decision === r.gold.decision);
 const goldPick = rows.filter((r) => ['apply', 'review'].includes(r.gold.decision));
 const pipePick = rows.filter((r) => ['apply', 'review'].includes(r.pipeline.decision));

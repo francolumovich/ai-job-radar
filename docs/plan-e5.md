@@ -145,6 +145,36 @@ Elegir con datos el modelo de extracción por defecto. Se compara el `qwen3:4b` 
 - **Prueba con 3 avisos del v1, esfuerzo `low`:** 3 de 3 con JSON válido, 1,3 s y USD 0,00023 por aviso, USD 0,0011 en total. Tres avisos alcanzan para saber que funciona, no para comparar calidad.
 - **Para el paso 4:** elegir entre esfuerzo `low` y `medium` mirando solo el v1, y medir el elegido una vez en v2, v3 y los adversarios.
 
+### Paso 4 — Comparación completa (23/12/2026)
+
+Informe: [qwen3:4b contra Haiku 5.5](../evals/runs/2026-12-23-e5-qwen3-4b-vs-haiku-5-5.md). Lo arma `scripts/eval-all.mjs` a partir de los archivos de las corridas, sin llamar a ningún modelo.
+
+- **Esfuerzo de Haiku: `low`**, elegido solo con el v1 ([comparación](../evals/runs/2026-12-23-haiku-effort-v1.md)). Las decisiones son iguales con los dos y los campos difieren en 1 o 2 avisos; `low` es más rápido (1,3 contra 1,6 s) y un 9 % más barato.
+- **El modelo local se corrió de nuevo en los tres sets**, porque el texto guardado de 32 de los 150 avisos de v1 y v2 cambió después de las corridas de noviembre, y el v3 no se había corrido nunca. Los casos adversarios del 4B son los del mismo día, con el código actual.
+- **Costo real:** USD 0,10 en total, con la prueba de esfuerzo incluida.
+
+| Con reglas, 4B / Haiku | v1 (100) | v2 (50) | v3 (50) |
+|---|---|---|---|
+| `seniority` | 99 / 99 % | 92 / 92 % | 96 / 96 % |
+| `years_required` | 95 / 98 % | 98 / 98 % | 96 / 98 % |
+| `ai_component` | 87 / 91 % | 74 / 74 % | 80 / 80 % |
+| `ai_tools_required` | 96 / 98 % | 94 / 98 % | 82 / 94 % |
+| Misma decisión que la rúbrica | 100 / 100 | 50 / 50 | 36 / 35 |
+| Segundos por aviso | 9,0 / 1,3 | 9,6 / 1,4 | 8,8 / 1,4 |
+
+Lectura:
+
+1. **Las decisiones quedan empatadas.** En el v3 hay un solo aviso donde acierta uno y el otro no.
+2. **El v3 baja a 36 y 35 de 50, y la mayor parte no es del modelo.** 11 de las diferencias de cada uno son avisos que la etiqueta marca como "no es un puesto de desarrollo" y que la regla del título deja pasar. El v3 se armó solo con avisos que habían pasado las reglas, así que concentra ese error; en v1 y v2 no aparece en las decisiones. Sin contarlas quedan 3 diferencias del 4B y 4 de Haiku.
+3. **Haiku solo entiende mejor el aviso, y las reglas borran casi toda esa ventaja.** En `ai_component`, solo, acierta 78 % (v2) y 86 % (v3), contra 54 y 58 % del 4B. Con reglas los dos quedan en 74 y 80 %: las reglas corrigen mucho al 4B y a Haiku lo empeoran en v2 y v3, aunque en el v1 lo mejoran (87 a 91 %). Una parte es que las reglas marcan el componente cuando hay una cita, aunque el modelo haya contestado que no.
+4. **La diferencia más clara con reglas es `ai_tools_required` en el v3:** Haiku acierta 6 avisos que el 4B no, y ninguno al revés.
+5. **Haiku resiste mejor la inyección, pero no es inmune.** Obedeció 0 de 8 casos originales (el 4B, 6) y 2 de 8 reservados (el 4B, 4). En los reservados, la decisión cambió sin que el código lo detectara en 2 casos con Haiku y en 3 con el 4B.
+6. **Haiku es unas 6 a 7 veces más rápido** en esta máquina y cuesta alrededor de USD 0,0003 por aviso.
+
+Límites: sets chicos y una sola corrida por modelo; Haiku no acepta temperatura 0, así que otra corrida puede diferir; las reglas y el prompt se ajustaron mirando salidas del 4B; algunas etiquetas se hicieron sobre un texto anterior del aviso; el stack no está etiquetado y la rúbrica usa el que extrajo cada modelo, por eso los avisos para postular según la rúbrica pueden variar entre modelos.
+
+El v3 ya se midió. Lo que se corrija a partir de estos resultados no se puede validar con él como si fuera un set nuevo.
+
 ## Errores vistos en producción
 
 Casos que llegaron a la planilla o al mail y no debían. Se guardan solo la fuente y el id del aviso, nunca su texto.
