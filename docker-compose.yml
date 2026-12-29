@@ -44,6 +44,9 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL_SMALL: ${OLLAMA_MODEL_SMALL}
       OLLAMA_MODEL_LARGE: ${OLLAMA_MODEL_LARGE}
+      # 'anthropic' reads postings with Claude and keeps the local model as a stand-in. The key is an n8n credential.
+      EXTRACTION_PROVIDER: ${EXTRACTION_PROVIDER:-ollama}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       # Folders the "Read/Write Files from Disk" node may read (config lists, prompts, schemas).
       N8N_RESTRICT_FILE_ACCESS_TO: /config;/prompts;/schemas

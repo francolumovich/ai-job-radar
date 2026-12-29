@@ -205,6 +205,28 @@ Límites: el v3 ya se había medido en el paso 4 y sus totales mostraban el prob
 
 **Estado:** el repo quedó con el prompt v4 y el pipeline `v4.0`; n8n sigue con la versión 3.1. Conviene elegir el modelo (paso 7) antes de publicar, para volver a procesar los avisos guardados una sola vez.
 
+### Paso 6 — Contradicciones entre modalidad y elegibilidad (24/12/2026)
+
+Mismo criterio que en E3: remoto con `not_remote`, o híbrido o presencial con una elegibilidad remota. Se midió sobre lo que deciden las reglas de `lib/eligibility.mjs`, que hoy son la única fuente de esos campos. No se llamó a ningún modelo.
+
+- **Contradicciones: 0.** Ninguna en los 200 avisos de los tres sets, en los 2.152 avisos guardados ni en las extracciones ya hechas por n8n (v3 y v3.1). En E3 eran 12 de 100, cuando los decidía el modelo.
+- **Aciertos en el v3** ([informe](../evals/runs/2026-12-24-eligibility-rules-v3.md)): las reglas deciden 48 de 50. "Abierto a Argentina" es correcto en 44 de esos 48; en v1 y v2 lo era en todos. No se perdió ninguno abierto.
+- **Los 4 abiertos por error son de We Work Remotely.** El campo de región dice "Anywhere in the World", pero el texto limita el puesto a Estados Unidos nombrando estados, que las reglas no reconocen. Los 4 salen con confianza baja, que agrega la nota "revisar la ubicación", y ninguno es de desarrollo.
+- **Peso en producción:** fuera de los sets hay 8 avisos de We Work Remotely con ese patrón y 7 ya se descartan por otro motivo.
+- **Decisión:** no se cambia la regla en E5. Queda como mejora posible reconocer los estados de Estados Unidos en la línea "Headquarters", con cuidado de no confundir la sede de la empresa con un límite para el candidato.
+
+### Paso 7 — Informe y decisión (26/12/2026)
+
+- **Decisión de Franco:** Haiku 5.5, con el modelo local como respaldo ([ADR 0010](decisions/0010-haiku-con-respaldo-local.md), [informe final](../evals/runs/2026-12-26-e5-informe.md)).
+- **Workflow "Extract new jobs":** suma el camino de Claude, que se prende con `EXTRACTION_PROVIDER=anthropic`. Si Claude no da una respuesta válida, el aviso pasa al modelo local, la fila guarda el motivo y el mail avisa.
+- **Pruebas antes de publicar:**
+  - el pedido que arma el workflow, enviado a la API real con 2 avisos del v1: respuestas válidas y la decisión esperada;
+  - una copia temporal dentro de n8n, sin guardar resultados: con Claude caído, los 3 avisos los leyó el modelo local; con una API simulada que contesta uno y rechaza dos, cada aviso siguió su camino. La copia se borró.
+- **Publicado el 26/12/2026** con el pipeline `v4.0`. Primero 2 avisos de prueba y después los 2.152 guardados: 2.049 los descartaron las reglas y el resto lo leyó Haiku, por menos de USD 0,08.
+- **El respaldo ya actuó en una falla real:** en un aviso se cortó la conexión con la API, lo leyó el modelo local en la misma corrida y Haiku lo volvió a leer en la siguiente, con la misma decisión.
+- **Efecto sobre lo ya entregado:** 13 avisos de la planilla hoy no pasarían (9 porque las tareas no son de desarrollo). La planilla no se modifica. Hay 9 avisos viejos que ahora sí pasan.
+- **Entrega verificada el 28/12/2026** en la corrida automática: 5 avisos en la planilla y en el mail, y 1 que ya estaba en la planilla y no se repitió. Los otros 3 se habían marcado antes como cerrados. Ese día las reglas descartaron los 16 avisos nuevos o editados, así que Haiku todavía no leyó avisos en una corrida programada.
+
 ## Errores vistos en producción
 
 Casos que llegaron a la planilla o al mail y no debían. Se guardan solo la fuente y el id del aviso, nunca su texto.

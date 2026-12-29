@@ -52,7 +52,8 @@ SELECT
   (SELECT coalesce(sum(changed), 0) FROM ingest_runs, day WHERE started_at >= since)::int AS changed,
   (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND model = 'rules')::int AS by_rules,
   (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND model <> 'rules')::int AS by_model,
-  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND decision = 'error')::int AS model_errors;`;
+  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND decision = 'error')::int AS model_errors,
+  (SELECT count(*) FROM extractions, day WHERE created_at >= since AND pipeline_version = $1 AND provider = 'ollama' AND array_to_string(errors, ' ') LIKE '%anthropic: %')::int AS stand_ins;`;
 
 const sheetLinksCode = `${HEADER}
 // One item with the links already in the sheet (the busqueda-laboral skill writes in the same tab).
@@ -105,6 +106,7 @@ const li = (a) => \`<li><a href="\${esc(a.url)}">\${esc(a.company)} — \${esc(a
 const run = st.source_runs
   ? \`Corrida de hoy: \${st.fetched} avisos leídos de \${st.source_runs} fuentes (\${st.inserted} nuevos, \${st.changed} editados); \`
     + \`\${st.by_rules} descartados por reglas y \${st.by_model} procesados por el modelo\${st.model_errors ? \` (\${st.model_errors} con error, se reintentan en la próxima corrida)\` : ''}.\`
+    + \`\${st.stand_ins ? \` Ojo: Claude no respondió en \${st.stand_ins} y los leyó el modelo local; revisá el crédito y la clave de la API.\` : ''}\`
     + \`\${st.source_errors ? \` Fuentes con error: \${esc(st.source_errors)}.\` : ''}\`
   : 'Hoy no hubo ingesta: revisá la corrida en n8n.';
 const repeated = duplicates.length ? \` \${duplicates.length} ya estaban en la hoja y no se repitieron.\` : '';

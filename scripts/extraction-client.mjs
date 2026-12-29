@@ -83,6 +83,20 @@ export async function callOllama(messages, { model, schema, ctx = 8192, url = 'h
   };
 }
 
+/**
+ * The schema as the Anthropic API takes it, equal to what the SDK's jsonSchemaOutputFormat sends: the limits that structured
+ * outputs do not support go into the field description. For the n8n workflow, which calls the API without the SDK.
+ */
+export function hostedSchema(schema) {
+  const { $schema: _dialect, ...top } = schema;
+  const field = ({ minimum, maximum, maxItems, ...def }) => {
+    const limits = Object.entries({ minimum, maximum, maxItems }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${v}`);
+    if (def.enum) delete def.type;
+    return limits.length ? { ...def, description: `${def.description}\n\n{${limits.join(', ')}}` } : def;
+  };
+  return { ...top, properties: Object.fromEntries(Object.entries(schema.properties).map(([k, v]) => [k, field(v)])) };
+}
+
 /** Cost in USD of one call. The three input counters are separate: input_tokens leaves out what was written to or read from the cache. */
 export function anthropicCost(usage, model) {
   const p = PRICES[model];

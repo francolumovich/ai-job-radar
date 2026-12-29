@@ -1,8 +1,9 @@
-# Creates the two delivery credentials in n8n with fixed ids and NO secrets, so the generated workflows can point to
+# Creates the credentials the workflows use in n8n with fixed ids and NO secrets, so the generated workflows can point to
 # them. Franco then opens each one in the n8n UI and fills it in:
 #   - "Google Sheets OAuth (radar)": client ID and client secret of an OAuth client (web application), then
 #     "Sign in with Google". The organization blocks service account keys, so Sheets uses OAuth (plan-e4.md).
 #   - "Gmail SMTP (radar)": user = the Gmail address, password = an app password. Host and port are already set.
+#   - "Anthropic API (radar)": the API key. Only needed with EXTRACTION_PROVIDER=anthropic (ADR 0010).
 # A credential that already exists is left untouched, so running this again never erases the secrets.
 # Usage (PowerShell 7+, stack running): ./scripts/create-delivery-credentials.ps1
 $ErrorActionPreference = "Stop"
@@ -12,7 +13,9 @@ $placeholders = @(
     @{ id = "RadarSheetsOAuth"; name = "Google Sheets OAuth (radar)"; type = "googleSheetsOAuth2Api";
        data = @{ clientId = ""; clientSecret = "" } },
     @{ id = "RadarGmailSmtp01"; name = "Gmail SMTP (radar)"; type = "smtp";
-       data = @{ user = ""; password = ""; host = "smtp.gmail.com"; port = 465; secure = $true } }
+       data = @{ user = ""; password = ""; host = "smtp.gmail.com"; port = 465; secure = $true } },
+    @{ id = "RadarAnthropic01"; name = "Anthropic API (radar)"; type = "anthropicApi";
+       data = @{ apiKey = ""; url = "https://api.anthropic.com"; header = $false } }
 )
 
 Push-Location $root

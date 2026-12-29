@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { hostedSchema } from './extraction-client.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WORKFLOW_FILE = path.join(root, 'workflows', 'extract-new-jobs.json');
@@ -34,6 +35,9 @@ const id = (name) => {
   const h = createHash('md5').update(`extract-new-jobs/${name}`).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
 };
+export const HOSTED_MODEL = 'claude-haiku-5-5';
+const EFFORT = 'low'; // chosen on set v1 (plan-e5.md, step 4)
+const anthropic = { anthropicApi: { id: 'RadarAnthropic01', name: 'Anthropic API (radar)' } };
 const pg = { postgres: { id: 'JobRadarPgLocal1', name: 'jobradar-db (local)' } };
 
 export function buildWorkflow() {
@@ -66,18 +70,25 @@ return rows.length ? [{ json: { rows } }] : [];
 `;
 
   const prepareCode = `${common}
-// Postings that need the model: one request body each, the same messages as scripts/benchmark.mjs.
+// Postings that need a model: the request of the local model, and the one of the hosted model when it is on. Both carry
+// the same messages as scripts/benchmark.mjs.
+const HOSTED_SCHEMA = ${JSON.stringify(hostedSchema(JSON.parse(schemaText)))};
 return $input.all().map(({ json: { job, base } }) => {
   const posting = \`Title: \${job.title}\\nCompany: \${job.company ?? ''}\\nLocation: \${job.location ?? ''}\\n\\n\${job.description ?? ''}\`;
-  return { json: { job, base, ollama_body: {
-    model: settings.model, stream: false, think: false, keep_alive: '15m', format: SCHEMA,
+  const user = { role: 'user', content: \`<posting>\\n\${posting}\\n</posting>\` };
+  return { json: { job, base, claude_body: settings.provider !== 'anthropic' ? null : {
+    model: settings.model, max_tokens: 8000,
+    output_config: { effort: '${EFFORT}', format: { type: 'json_schema', schema: HOSTED_SCHEMA } },
+    system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }], messages: [user] },
+  ollama_body: {
+    model: settings.local_model, stream: false, think: false, keep_alive: '15m', format: SCHEMA,
     options: { temperature: 0, num_ctx: settings.num_ctx },
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: \`<posting>\\n\${posting}\\n</posting>\` }] } } };
+    messages: [{ role: 'system', content: SYSTEM }, user] } } };
 });
 `;
 
-  const finishCode = `${common}
-// Same checks as scripts/benchmark.mjs: required fields, no extra fields, types and enums.
+  // Same checks as scripts/benchmark.mjs: required fields, no extra fields, types and enums.
+  const validateCode = `const SCHEMA = ${JSON.stringify(JSON.parse(schemaText))};
 const validate = (data) => {
   const errors = [];
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return ['not an object'];
@@ -93,20 +104,53 @@ const validate = (data) => {
   }
   return errors;
 };
-const rows = $input.all().map((item, i) => {
-  const prep = $('Prepare').itemMatching(i).json;
+// { data, errors } from the text of an answer.
+const parse = (text) => { try { const data = JSON.parse(text); return { data, errors: validate(data) }; } catch (e) { return { data: null, errors: [\`not JSON: \${e.message}\`] }; } };
+const callError = (r) => \`call failed: \${String(r.error.message ?? JSON.stringify(r.error)).slice(0, 300)}\`;
+`;
+
+  const readClaudeCode = `${header}
+${validateCode}
+// The answer of the hosted model. Without a valid one (no connection, no credit, a refusal, broken JSON), the posting
+// goes on to the local model. Thinking blocks come before the answer, so blocks are read by type.
+return $input.all().map((item, i) => {
+  const { job, base, claude_body, ollama_body } = $('Prepare').itemMatching(i).json;
   const r = item.json;
-  let data = null;
-  let errors;
-  if (r.error) errors = [\`call failed: \${String(r.error.message ?? JSON.stringify(r.error)).slice(0, 300)}\`];
-  else { try { data = JSON.parse(r.message?.content ?? ''); errors = validate(data); } catch (e) { errors = [\`not JSON: \${e.message}\`]; } }
-  const row = { ...prep.base, provider: 'ollama', model: settings.model, attempts: 1, valid: errors.length === 0, errors,
+  const u = r.usage ?? {};
+  const { data, errors } = r.error ? { data: null, errors: [callError(r)] }
+    : r.stop_reason !== 'end_turn' ? { data: null, errors: [\`stopped by \${r.stop_reason}\`] }
+    : parse((r.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join(''));
+  const result = { provider: 'anthropic', model: claude_body.model, attempts: 1, valid: errors.length === 0, errors, model_output: data,
+    prompt_tokens: r.usage ? u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) : null,
+    output_tokens: u.output_tokens ?? null, duration_ms: null };
+  return { json: { job, base, ollama_body, result }, pairedItem: { item: i } };
+});
+`;
+
+  const readOllamaCode = `${header}
+${validateCode}
+// The answer of the local model. When it stands in for the hosted one, the row keeps the reason in errors.
+const standIn = $('Settings').first().json.provider === 'anthropic';
+return $input.all().map((item, i) => {
+  const from = $(standIn ? 'Read Claude' : 'Prepare').itemMatching(i).json;
+  const r = item.json;
+  const { data, errors } = r.error ? { data: null, errors: [callError(r)] } : parse(r.message?.content ?? '');
+  const result = { provider: 'ollama', model: from.ollama_body.model, attempts: standIn ? 2 : 1, valid: errors.length === 0,
+    errors: [...(standIn ? from.result.errors.map((e) => \`anthropic: \${e}\`) : []), ...errors], model_output: data,
     prompt_tokens: r.prompt_eval_count ?? null, output_tokens: r.eval_count ?? null,
-    duration_ms: r.total_duration ? Math.round(r.total_duration / 1e6) : null, model_output: data };
+    duration_ms: r.total_duration ? Math.round(r.total_duration / 1e6) : null };
+  return { json: { job: from.job, base: from.base, result }, pairedItem: { item: i } };
+});
+`;
+
+  const finishCode = `${common}
+// The rules and the scoring, the same for both models.
+const rows = $input.all().map(({ json: { job, base, result } }) => {
+  const row = { ...base, ...result };
   if (!row.valid) return { ...row, final: null, decision: 'error', score: null, discard_reason: null, score_breakdown: null };
-  const final = RULES.finalizeExtraction(data, prep.job);
-  const s = RULES.scorePosting({ eligibility: prep.base.eligibility, extraction: final, location: prep.job.location, title: prep.job.title,
-    description: prep.job.description }, criteria);
+  const final = RULES.finalizeExtraction(result.model_output, job);
+  const s = RULES.scorePosting({ eligibility: base.eligibility, extraction: final, location: job.location, title: job.title,
+    description: job.description }, criteria);
   return { ...row, final, decision: s.decision, score: s.score, discard_reason: s.discard_reason,
     score_breakdown: { ...s.breakdown, notes: s.notes, stack_detail: s.stack_detail } };
 });
@@ -116,8 +160,13 @@ return rows.length ? [{ json: { rows } }] : [];
 
   const settingsCode = `${header}
 const body = $input.first().json.body ?? {};
+// EXTRACTION_PROVIDER=anthropic uses the hosted model, and the local one when the API fails (ADR 0010).
+const provider = $env.EXTRACTION_PROVIDER === 'anthropic' ? 'anthropic' : 'ollama';
+const local_model = $env.OLLAMA_MODEL_SMALL || 'qwen3:4b';
 return [{ json: {
-  model: $env.OLLAMA_MODEL_SMALL || 'qwen3:4b',
+  provider,
+  model: provider === 'anthropic' ? $env.ANTHROPIC_MODEL || '${HOSTED_MODEL}' : local_model,
+  local_model,
   ollama: $env.OLLAMA_BASE_URL || 'http://host.docker.internal:11434',
   pipeline_version: '${PIPELINE_VERSION}',
   num_ctx: 8192,
@@ -156,6 +205,10 @@ RETURNING id, decision;`;
   const save = (name, x, y) => ({ parameters: { operation: 'executeQuery', query: saveSql, options: { queryReplacement: '={{ [JSON.stringify($json.rows)] }}' } },
     type: 'n8n-nodes-base.postgres', typeVersion: 2.6, position: [x, y], id: id(name), name, credentials: pg });
 
+  const iff = (name, leftValue, x, y) => ({ parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict', version: 2 },
+    conditions: [{ id: id(`${name} condition`), leftValue, rightValue: '', operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+    combinator: 'and' }, options: {} }, type: 'n8n-nodes-base.if', typeVersion: 2.2, position: [x, y], id: id(name), name });
+
   const nodes = [
     { parameters: {}, type: 'n8n-nodes-base.manualTrigger', typeVersion: 1, position: [0, 0], id: id('Manual trigger'), name: 'Manual trigger' },
     { parameters: { httpMethod: 'POST', path: 'extract-new', responseMode: 'onReceived', options: {} }, type: 'n8n-nodes-base.webhook',
@@ -178,14 +231,25 @@ RETURNING id, decision;`;
     code('Prescreened', prescreenedCode, 1680, 0),
     save('Save prescreened', 1920, 0),
     code('Prepare', prepareCode, 1680, 220),
+    iff('Hosted model?', '={{ $json.claude_body !== null }}', 1920, 220),
+    { parameters: { method: 'POST', url: 'https://api.anthropic.com/v1/messages', authentication: 'predefinedCredentialType',
+      nodeCredentialType: 'anthropicApi', sendHeaders: true, headerParameters: { parameters: [{ name: 'anthropic-version', value: '2023-06-01' }] },
+      sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.claude_body) }}',
+      // Two postings every 3 seconds, so a full reprocessing stays far from the API's requests-per-minute limit.
+      options: { timeout: 60000, batching: { batch: { batchSize: 2, batchInterval: 3000 } } } },
+      type: 'n8n-nodes-base.httpRequest', typeVersion: 4.4, position: [2160, 120], id: id('Claude'), name: 'Claude', credentials: anthropic,
+      retryOnFail: true, maxTries: 2, waitBetweenTries: 5000, onError: 'continueRegularOutput' },
+    code('Read Claude', readClaudeCode, 2400, 120),
+    iff('Claude answered?', '={{ $json.result.valid }}', 2640, 120),
     { parameters: { method: 'POST', url: "={{ $('Settings').first().json.ollama }}/api/chat", sendBody: true, specifyBody: 'json',
       // n8n sends the requests of all items at once and Ollama queues them, so a request can wait for the ones ahead:
       // the timeout covers the whole queue of a run. duration_ms is Ollama's time, which grows with parallel requests.
       jsonBody: '={{ JSON.stringify($json.ollama_body) }}', options: { timeout: 1800000 } },
-      type: 'n8n-nodes-base.httpRequest', typeVersion: 4.4, position: [1920, 220], id: id('Ollama'), name: 'Ollama',
+      type: 'n8n-nodes-base.httpRequest', typeVersion: 4.4, position: [2880, 420], id: id('Ollama'), name: 'Ollama',
       retryOnFail: true, maxTries: 2, waitBetweenTries: 3000, onError: 'continueRegularOutput' },
-    code('Finish', finishCode, 2160, 220),
-    save('Save extractions', 2400, 220),
+    code('Read Ollama', readOllamaCode, 3120, 420),
+    code('Finish', finishCode, 3360, 220),
+    save('Save extractions', 3600, 220),
   ];
   const link = (to) => ({ main: [[{ node: to, type: 'main', index: 0 }]] });
   const edge = (node) => ({ node, type: 'main', index: 0 });
@@ -201,14 +265,20 @@ RETURNING id, decision;`;
     // IF outputs: 0 is true (a discard reason, no model), 1 is false (goes to the model).
     'Discarded by the rules?': { main: [[edge('Prescreened')], [edge('Prepare')]] },
     Prescreened: link('Save prescreened'),
-    Prepare: link('Ollama'),
-    Ollama: link('Finish'),
+    Prepare: link('Hosted model?'),
+    // The local model runs when the hosted one is off, and for the postings the hosted one did not answer.
+    'Hosted model?': { main: [[edge('Claude')], [edge('Ollama')]] },
+    Claude: link('Read Claude'),
+    'Read Claude': link('Claude answered?'),
+    'Claude answered?': { main: [[edge('Finish')], [edge('Ollama')]] },
+    Ollama: link('Read Ollama'),
+    'Read Ollama': link('Finish'),
     Finish: link('Save extractions'),
   };
   return {
     id: 'ExtractNewJobs01',
     name: 'Extract new jobs',
-    description: `Stage 3: for postings without a current extraction, applies the rules once (Screen: eligibility, prescreen); an IF node stores the discarded ones and sends only the rest to the model (prompt ${PROMPT_VERSION}), applies the evidence rules and the scoring, and stores one row per posting in extractions (pipeline ${PIPELINE_VERSION}). Generated by scripts/build-extract-workflow.mjs; the webhook listens on 127.0.0.1 only.`,
+    description: `Stage 3: for postings without a current extraction, applies the rules once (Screen: eligibility, prescreen); an IF node stores the discarded ones and sends only the rest to the model (prompt ${PROMPT_VERSION}; Claude when EXTRACTION_PROVIDER is anthropic, with the local model as a stand-in), applies the evidence rules and the scoring, and stores one row per posting in extractions (pipeline ${PIPELINE_VERSION}). Generated by scripts/build-extract-workflow.mjs; the webhook listens on 127.0.0.1 only.`,
     active: false,
     isArchived: false,
     nodes,

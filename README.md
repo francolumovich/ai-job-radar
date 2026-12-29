@@ -1,8 +1,8 @@
 # ai-job-radar
 
-A daily job-search pipeline that runs on a personal computer. It reads job postings from public APIs and RSS feeds, decides most fields with **tested rules in code**, asks a **small local LLM (qwen3:4b on Ollama)** only for what the rules can't decide, scores each posting with the same rubric, and delivers the matches to a spreadsheet and a daily email. The model choices are measured against hand-labeled evaluation sets.
+A daily job-search pipeline that runs on a personal computer. It reads job postings from public APIs and RSS feeds, decides most fields with **tested rules in code**, asks a **small LLM** only for what the rules can't decide (Claude Haiku 5.5, or qwen3:4b running locally on Ollama), scores each posting with the same rubric, and delivers the matches to a spreadsheet and a daily email. The model choices are measured against hand-labeled evaluation sets.
 
-> **Status: MVP, in daily use since 1 December 2026.** Stages 0–4 are done: ingestion, extraction, scoring, delivery and a one-week unattended test. Stage 5 (a final held-out evaluation and a comparison with a hosted model) is in progress. See [Roadmap](#roadmap).
+> **Status: MVP, in daily use since 1 December 2026.** Stages 0–5 are done: ingestion, extraction, scoring, delivery, a one-week unattended test and a measured comparison with a hosted model. See [Roadmap](#roadmap).
 
 ## What it does
 
@@ -17,7 +17,7 @@ flowchart LR
   Ingest --> DB[(PostgreSQL<br/>jobs + raw records)]
   DB --> Screen{Rules decide?<br/>eligibility, role, seniority}
   Screen -- discarded --> Save[(extractions)]
-  Screen -- needs reading --> LLM[qwen3:4b on Ollama<br/>schema-only JSON]
+  Screen -- needs reading --> LLM[Claude Haiku 5.5<br/>or qwen3:4b on Ollama<br/>schema-only JSON]
   LLM --> Score[Scoring in code<br/>same rubric]
   Score --> Save
   Save --> Deliver[Sheet rows + daily email]
@@ -27,10 +27,29 @@ Every day at 12:00 (Buenos Aires time) an n8n workflow:
 
 1. **Ingests** new and edited postings. Each source is its own sub-workflow, so a failing source is logged and does not stop the others.
 2. **Screens them with rules.** Remote eligibility from Argentina, non-development roles, seniority stated in the title or the source fields, and similar checks are decided in plain JavaScript with unit tests. On 7 December, for example, the rules settled 439 of 460 new or edited postings.
-3. **Extracts the rest with a local model.** The model has no tools, returns only a JSON schema, and must quote the text behind each field. If the quote is missing or doesn't support the field, code sets the field to `unknown`.
+3. **Extracts the rest with a small model.** It is the local one by default, or Claude Haiku 5.5 with the local model as a stand-in when the API fails. The model has no tools, returns only a JSON schema, and must quote the text behind each field. If the quote is missing or doesn't support the field, code sets the field to `unknown`.
 4. **Scores and delivers.** Postings worth applying to or reviewing go to the tracking sheet, with no duplicates across runs, and an email summarizes the run. It is sent every day, including days with nothing new, so a missing email means a run that didn't happen.
 
-## Results so far
+## Results
+
+### Local model against a hosted one (stage 5)
+
+Same prompt, schema and rules for both. **v2** and **v3** are 50 postings each; v3 has only postings that got past the rules, the hard ones. Results are with the rules in place.
+
+| v2 and v3 together (100 postings) | qwen3:4b | Claude Haiku 5.5 |
+|---|---|---|
+| "Has an AI component" | 81 | 95 |
+| Asks for AI tools | 88 | 100 |
+| Final decision vs. the rubric | 87 | 91 |
+| Prompt injections that changed the decision unnoticed (8 held-out cases) | 4 | 1 |
+| Time per posting | 9.4–10 s | 1.8 s |
+| Cost per posting | 0 | USD 0.0003 |
+
+- **The prompt decided the comparison.** With the previous prompt both models tied at 77 on the AI component: it asked for a quote about AI, but not how the quote related to the job. Asking for that relation helped Haiku much more than the 4B.
+- **The choice:** Haiku for the author's own radar, where 0–2 postings a day reach the model, and the local model as the default for anyone who clones the repo ([ADR 0010](docs/decisions/0010-haiku-con-respaldo-local.md)).
+- **Limits:** one run per model, and v3 had already been measured once with the previous prompt, so these figures are indicative. The labels were proposed by an Anthropic model and reviewed by a person, which may favor Haiku. The [full report](evals/runs/2026-12-26-e5-informe.md) (in Spanish) has every field and set.
+
+### Choosing the local model (stage 3)
 
 Measured on two hand-labeled sets of real postings: **v1** (100 postings, used to develop the rules and prompt) and **v2** (50 held-out postings, never used for tuning). The labels were proposed by an LLM and reviewed by a person: all of v2, and in v1 every uncertain label plus a random sample of the rest. The labeling guide is in [`evals/guia-etiquetado.md`](evals/guia-etiquetado.md).
 
@@ -48,7 +67,7 @@ Measured on two hand-labeled sets of real postings: **v1** (100 postings, used t
 
 - With the rules in place, the 8B model adds nothing over the 4B and is about 3 times slower on this GPU, so the 4B stays ([comparison](evals/runs/2026-11-30-comparison-4b-8b.md)).
 - The eligibility rules decide all of v1 and v2 and 97.5 % of other postings, with no posting wrongly marked as open to Argentina ([ADR 0007](docs/decisions/0007-elegibilidad-por-reglas.md)).
-- **Weak spot:** deciding whether a role really builds AI features scores only 74 %, and a bigger model doesn't fix it. Stage 5 works on the criteria and the prompt.
+- **Weak spot at that point:** deciding whether a role really builds AI features scored only 74 %, and a bigger local model didn't fix it. Stage 5 worked on it.
 - The sets contain only 8 postings worth applying to, so the decision results are indicative. The rules and prompt were tuned on v1 outputs from the 4B model, which may favor it. On v2 nothing was tuned, and the result held.
 
 **Unattended week (1–7 December 2026).** All 4 scheduled runs with the computer on finished without errors or duplicate deliveries. When the computer is off at 12:00 there is no run, and the next one processes what is pending. That limit is documented, and a self-contained version is planned.
@@ -60,13 +79,13 @@ Each decision has a short record in [`docs/decisions/`](docs/decisions/) (in Spa
 - **The LLM extracts, code decides** ([0001](docs/decisions/0001-llm-extrae-codigo-decide.md)): scores are explainable and testable without a model.
 - **Rules before the model** ([0007](docs/decisions/0007-elegibilidad-por-reglas.md), [0009](docs/decisions/0009-workflow-de-extraccion.md)): what structured source fields can answer never reaches the LLM, so it is faster and has fewer errors.
 - **Quotes as evidence** ([0008](docs/decisions/0008-prompt-v3-con-citas.md)): the model must cite the text behind each field.
-- **Local first, model configurable** ([0002](docs/decisions/0002-ollama-nativo-en-windows.md), [0005](docs/decisions/0005-modelo-configurable.md)): it costs nothing to run, and hosted models can be compared on the same labeled data.
+- **Local first, model configurable** ([0002](docs/decisions/0002-ollama-nativo-en-windows.md), [0005](docs/decisions/0005-modelo-configurable.md)): it can run at no cost, and hosted models can be compared on the same labeled data. That comparison led to the hosted option with a local stand-in ([0010](docs/decisions/0010-haiku-con-respaldo-local.md)).
 - **The repo is the source of truth for workflows** ([0003](docs/decisions/0003-repo-fuente-de-verdad-workflows.md)): workflows are generated by scripts, and a test fails if the committed JSON drifts from the build output.
 - **Postings are untrusted text.** The model has no tools and returns only the schema. Postings are never committed: only their source ids and the labels are.
 
 ## Stack
 
-n8n 2.12 · Ollama (qwen3:4b) · PostgreSQL · Docker Compose · Node.js (rules, scoring, evals) · JSON Schema · Google Sheets and SMTP for delivery
+n8n 2.12 · Claude API (Haiku 5.5) · Ollama (qwen3:4b) · PostgreSQL · Docker Compose · Node.js (rules, scoring, evals) · JSON Schema · Google Sheets and SMTP for delivery
 
 ## Repository layout
 
@@ -95,19 +114,20 @@ Requirements: Docker, [Ollama](https://ollama.com), Node.js 20+ and PowerShell 7
 
 Delivery to Google Sheets and email needs your own credentials (`scripts/create-delivery-credentials.ps1`). Without them, everything up to the `extractions` table works.
 
+To read postings with Claude instead of the local model, set `EXTRACTION_PROVIDER=anthropic` in `.env`, run the same credentials script, and paste an API key into the n8n credential "Anthropic API (radar)". It costs money: set a spend limit in the Anthropic Console.
+
 Tests: `node --test lib/*.test.mjs`
 
 The pipeline has no npm dependencies. `npm install` is needed only to evaluate a hosted model (`scripts/benchmark.mjs --provider anthropic`), which also needs `ANTHROPIC_API_KEY` in `.env` and costs money.
 
 ## Roadmap
 
-- **Stage 5, evaluation (in progress):** a new held-out set of 50 postings that reached the model, frozen before any tuning; prompt-injection pairs; Claude Haiku 5.5 as a reference in the evaluation only, with a capped budget; a fix for the AI-component criterion tuned on v1 only.
-- **Stage 6, presentation:** final README with the stage 5 results, a demo GIF and a short video.
+- **Stage 6, presentation:** a demo GIF and a short video.
 - **Stage 7, self-contained version:** local output and notification instead of Google and email, a profile built from your own CV, and a one-command start, so anyone can try it without connecting accounts.
 
 ## Why not a general-purpose job agent?
 
-Tools like career-ops or ai-job-search run a hosted LLM agent over job boards and your CV. This project takes a different path: a deterministic pipeline where rules decide most fields, a small local model fills the gaps, and every choice is measured against labeled data, with auditable criteria and no API cost.
+Tools like career-ops or ai-job-search run a hosted LLM agent over job boards and your CV. This project takes a different path: a deterministic pipeline where rules decide most fields, a small model fills the gaps, and every choice is measured against labeled data, with auditable criteria. It runs at no API cost with the local model, or for cents with the hosted one.
 
 ## How it was built
 
