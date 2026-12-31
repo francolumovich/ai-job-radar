@@ -4,6 +4,10 @@ A daily job-search pipeline that runs on a personal computer. It reads job posti
 
 > **Status: MVP, in daily use since 1 December 2026.** Stages 0–5 are done: ingestion, extraction, scoring, delivery, a one-week unattended test and a measured comparison with a hosted model. See [Roadmap](#roadmap).
 
+![A 27-second tour: rules discard most postings, a small model reads the rest, and one email brings the best matches with their scores](docs/demo.gif)
+
+<sub>The workflow is the real one, running in n8n. The email is built by the project's code (its texts are in Spanish) with made-up postings.</sub>
+
 ## What it does
 
 ```mermaid
@@ -122,7 +126,7 @@ The pipeline has no npm dependencies. `npm install` is needed only to evaluate a
 
 ## Roadmap
 
-- **Stage 6, presentation:** a demo GIF and a short video.
+- **Stage 6, presentation (in progress):** the demo above; next, a short video post.
 - **Stage 7, self-contained version:** local output and notification instead of Google and email, a profile built from your own CV, and a one-command start, so anyone can try it without connecting accounts.
 
 ## Why not a general-purpose job agent?
